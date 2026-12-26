@@ -88,17 +88,58 @@
    }
    renderRail()
  }
+ // Animate paint layers only. Buttons, approval state, labels and hit areas never move.
+ const visual25=new Set()
+ function stopVisual25(){
+   for(const effect of visual25)effect.cancel?.()
+   visual25.clear()
+ }
+ function animate25(node,frames,duration,delay=0){
+   if(!node?.animate)return
+   const effect=node.animate(frames,{duration,delay,easing:'cubic-bezier(.23,.82,.34,1)',fill:'backwards'})
+   if(!effect)return
+   visual25.add(effect)
+   effect.onfinish=effect.oncancel=()=>visual25.delete(effect)
+ }
+ function drawVisual25(selected){
+   stopVisual25()
+   const html=document.documentElement,mode=html.dataset.fx23
+   if(document.hidden||html.hasAttribute('data-reduce20')||!mode||mode==='quiet')return
+   const bold=mode==='bold'
+   const focus=selected||v.querySelector('.plan')
+   const grow=[{transform:'scaleX(0)'},{transform:'scaleX(1)'}]
+   if(focus){
+     animate25(focus,[{backgroundColor:bold?'#93ebd8':'#d9f5ed'},{backgroundColor:'#e6f8f4',offset:.68},{}],bold?760:360)
+     animate25(focus.querySelector('.approved25'),grow,bold?610:320)
+     return
+   }
+   const lines=v.querySelectorAll('.track25,.art i')
+   let index=0
+   for(const line of lines){
+     const r=line.getBoundingClientRect()
+     if(r.bottom<0)continue
+     if(r.top>window.innerHeight||index>=32)break
+     const at=Math.min(index++,8)*(bold?39:17)
+     animate25(line,[{clipPath:'inset(0 99% 0 0 round 5px)'},{clipPath:'inset(0 0% 0 0 round 5px)'}],bold?520:320,at)
+     animate25(line.querySelector('.approved25'),grow,bold?540:290,at+(bold?125:65))
+     if(bold)animate25(line.querySelector('.shine25'),[{transform:'translateX(-100%)'},{transform:'translateX(100%)'}],580,at+85)
+   }
+ }
+ window.addEventListener('vfx:motion25',stopVisual25)
+ window.addEventListener('vfx:replay25',()=>drawVisual25())
  function show(name,body){
    const changed=page!==name
    page=name;v.innerHTML=body;toast();window.scrollTo(0,0);dirty=false
    if(!ticket){selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false}
    updateRail(name,changed)
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.9.1'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.10.0'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form)form.addEventListener('input',()=>{dirty=true})
    if(name==='detail')v.querySelector('h1')?.focus({preventScroll:true})
+   if(name==='detail'||(changed&&name==='list'&&!chosen))drawVisual25()
+   else stopVisual25()
  }
  function allowReturn(){return !dirty||confirm('填报内容还未提交。确定放弃修改并离开？')}
  function leaveDetail(target=originPage){
@@ -106,7 +147,10 @@
    if(target==='updates')updates();else list()
    if(target===originPage)window.scrollTo(0,originY)
    const match=[...v.querySelectorAll('[data-key="detail"]')].find(el=>el.dataset.ref===chosen)
-   if(match&&target===originPage)match.focus({preventScroll:true})
+   if(match&&target===originPage){
+     match.focus({preventScroll:true})
+     drawVisual25(match.closest('.item,.panel'))
+   }
    chosen='';step=0;goingBack=false
  }
  function exitTo(target){
@@ -193,7 +237,7 @@
      const title=esc(t.title),pct=currentProgress(t),track=(di(t.start)-min)*100/len,width=(di(t.end)+1-di(t.start))*100/len
      const cmd=pending?'查看':revise?'修改':t.last?.state==='approved'?'更新':'填报'
      return '<div class="grid item"><div class="axis"><button class="job" type="button" data-key="detail" data-ref="'+esc(t.job)+'">'+title+'</button><small>'+esc(t.start)+' 至 '+esc(t.end)+'</small></div>'+
-      '<div class="lane">'+marker+'<button type="button" class="strip '+(width<10?'short ':'')+(t.report?'confirmed ':'')+(pending?'pending':revise?'revise':pct===100?'finished':'')+'" title="'+title+' · '+cmd+'" aria-label="'+title+'，'+cmd+'" tabindex="-1" data-key="detail" data-ref="'+esc(t.job)+'" style="left:'+track+'%;width:'+width+'%;--fill:'+pct+'%"><b>'+title+'</b></button></div>'+
+      '<div class="lane">'+marker+'<button type="button" class="strip '+(width<10?'short ':'')+(t.report?'confirmed ':'')+(pending?'pending':revise?'revise':pct===100?'finished':'')+'" title="'+title+' · '+cmd+'" aria-label="'+title+'，'+cmd+'" tabindex="-1" data-key="detail" data-ref="'+esc(t.job)+'" style="left:'+track+'%;width:'+width+'%;--fill:'+pct+'%"><i class="track25" aria-hidden="true">'+(pct?'<i class="approved25"></i>':'')+'<i class="shine25"></i></i><b>'+title+'</b></button></div>'+
       '<div class="fact'+(t.report?' reported':'')+'">'+(t.report?'<strong>'+pct+'%</strong><span>'+esc(t.report.hours)+' h</span>':'<small>暂无实报</small>')+'</div>'+
       '<div class="act">'+(t.last?badge(t):'')+btn(cmd,'detail',t.job,pending?'quiet':'text-action')+'</div></div>'
    }).join('')||'<div class="empty">此状态下没有任务。'+btn('显示全部','all','','bare')+'</div>')+
@@ -205,7 +249,7 @@
    const pending=items.filter(t=>stateName(t)==='pending').length,revise=items.filter(t=>stateName(t)==='rejected').length
    const metrics='<div class="summary"><span>共 <b>'+items.length+'</b> 项</span>'+(revise?'<span class="attention">待修改 <b>'+revise+'</b></span>':'')+(pending?'<span>待审核 <b>'+pending+'</b></span>':'')+'<span>已批累计 <b>'+total+'</b> 小时</span></div>'
    show('list','<div class="row heading task-head"><h1>我的任务</h1>'+metrics+btn('刷新','reload')+'</div>'+chart(rows))
-   if($('kind'))$('kind').onchange=e=>{kind=e.target.value;list();$('kind')?.focus({preventScroll:true})}
+   if($('kind'))$('kind').onchange=e=>{kind=e.target.value;list();$('kind')?.focus({preventScroll:true});drawVisual25()}
  }
  const details=(t,inline=false)=>t.last?'<div class="entry"><div class="row">'+(inline?'':badge(t))+'<small>'+esc(dateLabel(t.last.decided||t.last.submitted))+'</small></div><p>本次提交　'+info(t.last)+'　·　'+esc(t.last.start)+' 至 '+esc(t.last.end)+'</p><p class="note">'+esc(t.last.note)+'</p>'+(t.last.reason?'<p class="notice note">审核意见　'+esc(t.last.reason)+'</p>':'')+'</div>':''
  function updates(){
@@ -216,7 +260,8 @@
  function detail(id){
    const t=find(id),d=t.last?.state==='rejected'?t.last:t.report||{},moving=d.start&&(d.start!==t.start||d.end!==t.end)
    const head='<div class="trail">'+btn('← 返回'+routeName(originPage),'back','','bare')+'<span>任务详情</span></div>'+lead(t.title,'')
-   const desc='<div class="row plan"><div><b>计划日期　'+esc(t.start)+' 至 '+esc(t.end)+'</b><small>'+(t.report?'已批　'+info(t.report):'暂无已批准的实报')+'</small></div>'+badge(t)+'</div>'
+   const meter=currentProgress(t)?'<i class="approved25" aria-hidden="true" style="--fill:'+currentProgress(t)+'%"></i>':''
+   const desc='<div class="row plan"><div><b>计划日期　'+esc(t.start)+' 至 '+esc(t.end)+'</b><small>'+(t.report?'已批　'+info(t.report):'暂无已批准的实报')+'</small></div>'+badge(t)+meter+'</div>'
    if(t.last?.state==='pending'){show('detail',head+'<section class="panel">'+desc+details(t,true)+'<p class="notice">已提交，等待审核。</p></section>');return}
    show('detail',head+'<form id="report" data-job="'+esc(id)+'" class="panel">'+desc+
    (t.last?.reason?'<p class="notice note">审核意见　'+esc(t.last.reason)+'</p>':'')+
@@ -287,6 +332,7 @@
    if(s){invite=s[1];signin(true)}
  }
  window.addEventListener('hashchange',start);start()
+ queueMicrotask(()=>{if(page==='login'&&!mobile())drawVisual25()})
 })()
 
 /* Shared motion control */
@@ -296,13 +342,14 @@
  const doc=document,html=doc.documentElement,button=doc.getElementById('fxSwitch23')
  if(!button||doc.getElementById('fxPanel23'))return
  const prefs=window.matchMedia?.('(prefers-reduced-motion: reduce)')
- const modes=[['bold','强化酷炫版','扫光、扩散光圈和图标弹起'],['normal','柔和自然版','轻按回弹，书签顺滑切换'],['quiet','微弱简单版','仅保留短暂的明暗反馈']]
+ const modes=[['bold','强化酷炫版','扫光、图表展开、选中高光'],['normal','柔和自然版','轻按回弹，图表柔和过渡'],['quiet','微弱简单版','仅保留短暂的明暗反馈']]
  const valid=x=>modes.some(m=>m[0]===x)
  const saved=k=>{try{return localStorage.getItem(k)}catch{return null}}
  const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}
  const key='vfx.ui.fx23',safety='vfx.ui.motion.20',system=null
  let mode=saved(key)
- if(!valid(mode))mode='normal'
+ if(!valid(mode))mode='bold'
+ let applied=''
  const box=doc.createElement('section')
  box.id='fxPanel23';box.hidden=true;box.setAttribute('aria-label','动效方案');box.setAttribute('role','dialog')
  box.innerHTML='<div class="fxHead23"><b>动效方案</b><button type="button" aria-label="关闭动效方案">×</button></div>'+
@@ -325,6 +372,11 @@
    const title=modes.find(m=>m[0]===mode)[1]
    button.title='动效方案 · '+title+(off?' · 已减少动态效果':'')
    message.textContent=off?'已减少动态效果。选「完整动效」可体验三档。':title+' · 仅在此浏览器生效'
+   const next=mode+'-'+off
+   if(applied!==next){
+     applied=next
+     window.dispatchEvent(new Event('vfx:motion25'))
+   }
  }
  const ease='cubic-bezier(.22,.8,.36,1)'
  const animate=(node,frames,duration)=>node?.animate?.(frames,{duration,easing:ease})
@@ -372,6 +424,7 @@
  function preview(){
    track.classList.toggle('end23')
    if(reduced())return
+   window.dispatchEvent(new Event('vfx:replay25'))
    pulse(play)
    if(mode==='quiet')return
    animate(icon,mode==='bold'?[{transform:'translateX(-2px) scale(.7)'},{transform:'translateX(3px) scale(1.25)',offset:.44},{transform:'none'}]:[{transform:'scale(.84)'},{transform:'scale(1.06)',offset:.6},{transform:'none'}],mode==='bold'?500:300)
