@@ -18,6 +18,24 @@
  const {btn,ensure,esc,stats,info,di,iso,dateLabel}=VFXWire
  const api='https://pwjowpkaypfwykejhosp.supabase.co/functions/v1/vfx-partner'
  const $=id=>document.getElementById(id),v=$('content'),nav=$('menu'),status=$('notice')
+ const theme30=$('theme30'),themeKey30='vfx.ui.memberTheme30'
+ function applyTheme30(night){
+   document.documentElement.dataset.night=night?'yes':'no'
+   theme30.title=night?'切换至钛银浅色':'切换至石墨深色'
+   theme30.setAttribute('aria-label',theme30.title)
+ }
+ function readTheme30(){
+   let night=false
+   try{night=localStorage.getItem(themeKey30)==='graphite'}catch{}
+   applyTheme30(night)
+ }
+ readTheme30()
+ window.addEventListener('storage',ev=>{if(ev.key===themeKey30)readTheme30()})
+ theme30.onclick=()=>{
+   const dark=document.documentElement.dataset.night!=='yes'
+   applyTheme30(dark)
+   try{localStorage.setItem(themeKey30,dark?'graphite':'silver')}catch{}
+ }
  let ticket='',items=[],user='',page='',busy=false,expires=0,epoch=0,invite=''
  const readable={denied:'账号或密码错误、登录尝试过多或账号已停用。请核对后稍候再试。',password:'请设置至少 10 位且不超过 72 字节的独立密码，建议同时使用字母、数字和符号。',unavailable:'服务暂不可用，请稍后重试。',limited:'操作过于频繁，请过几分钟再试。',invite:'邀请已过期、已用过或已撤销。已设置密码可直接登录，未激活请联系负责人。',already_pending:'此任务已有待审提交，请返回任务查看。',job_changed:'排期或授权已变更，请返回任务刷新后核对。',reason_required:'申请调期需要填写原因。',invalid:'请核对进度、工时和日期后重试。'}
  function toast(t='',bad=false){status.className=bad?'error':'';status.textContent=t;if(t)window.scrollTo(0,0)}
@@ -137,7 +155,7 @@
    if(!ticket){selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed)
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.11.3'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.11.4'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){
