@@ -24,8 +24,12 @@
 
  // Keep identifiers, account information and form contents out of the URL and browser history.
  const selection=new Map()
- let originPage='list',originY=0,chosen='',dirty=false,kind='',serial=0,step=0,goingBack=false
+ let originPage='list',originY=0,chosen='',dirty=false,kind='',serial=0,step=0,goingBack=false,sort26='start'
  const stateName=t=>t.last?.state||'todo'
+ const layouts26=[['manage','管理优先'],['focus','焦点优先'],['cards','作品卡片优先']]
+ const layoutKey26='vfx.ui.memberLayout26'
+ let layout26='manage',pickDay26='',pickJob26=''
+ try{const saved=localStorage.getItem(layoutKey26);if(layouts26.some(([k])=>k===saved))layout26=saved}catch{}
  const routeName=k=>k==='updates'?'审核动态':'我的任务'
  // Keep the navigation mounted during live list refreshes. Only changing
  // screens resets its desktop width. No menu preference leaves this tab.
@@ -109,7 +113,7 @@
    const focus=selected||v.querySelector('.plan')
    const grow=[{transform:'scaleX(0)'},{transform:'scaleX(1)'}]
    if(focus){
-     animate25(focus,[{backgroundColor:bold?'#93ebd8':'#d9f5ed'},{backgroundColor:'#e6f8f4',offset:.68},{}],bold?760:360)
+     animate25(focus,[{backgroundColor:bold?'#b8edff':'#e3f7ff',boxShadow:'inset 3px 0 #008dd0,0 0 0 2px #56cfffaa'},{backgroundColor:'#eefaff',offset:.68},{}],bold?650:340)
      animate25(focus.querySelector('.approved25'),grow,bold?610:320)
      return
    }
@@ -130,13 +134,17 @@
  function show(name,body){
    const changed=page!==name
    page=name;v.innerHTML=body;toast();window.scrollTo(0,0);dirty=false
-   if(!ticket){selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false}
+   if(!ticket){selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed)
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.10.0'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.11.0'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
-   if(form)form.addEventListener('input',()=>{dirty=true})
+   if(form){
+     const update=()=>{$('effort26').textContent=delta26(find(form.dataset.job),form.elements.hours.valueAsNumber)}
+     update()
+     form.addEventListener('input',()=>{dirty=true;update()})
+   }
    if(name==='detail')v.querySelector('h1')?.focus({preventScroll:true})
    if(name==='detail'||(changed&&name==='list'&&!chosen))drawVisual25()
    else stopVisual25()
@@ -163,6 +171,7 @@
  }
  function openTask(ref){
    find(ref)
+   if(page==='list')pickJob26=ref
    originPage=page==='updates'?'updates':'list';originY=window.scrollY;chosen=ref;step=++serial
    try{
      history.pushState({personalStep:step},'',location.pathname)
@@ -213,7 +222,7 @@
  }
  function adopt(z){
    ensure(Array.isArray(z.items)&&z.user,'没有收到完整的任务清单，请重试。')
-   items=z.items.sort((a,b)=>a.start.localeCompare(b.start));user=z.user
+   items=z.items.sort((a,b)=>String(a.start||'9999').localeCompare(String(b.start||'9999')));user=z.user
  }
 
  const phase=t=>({pending:'待审核',approved:'已通过',rejected:'待修改',closed:'上次已关闭'})[t.last?.state]||'待填报'
@@ -222,39 +231,123 @@
  const empty=t=>'<div class="empty">'+esc(t)+'</div>'
  const itemTitle=t=>'<b>'+esc(t.title)+'</b><small>'+esc(t.start)+' 至 '+esc(t.end)+'</small>'
  const currentProgress=t=>t.report&&Number.isFinite(t.report.progress)?Math.max(0,Math.min(100,t.report.progress)):0
- function chart(rows){
+ function delta26(t,hours){
+   const old=t.report?.hours
+   const base=Number.isFinite(old)?old+' 小时':'暂无已批工时'
+   if(!Number.isFinite(hours)||hours<0||hours>9999)return base+' · 填写累计值，审核通过后覆盖上次记录'
+   if(!Number.isFinite(old))return base+' · 本次累计 '+hours+' 小时'
+   const diff=(Math.round(100*hours)-Math.round(100*old))/100
+   return '累计 '+old+' → '+hours+' 小时 · 本次 '+(diff>0?'+':'')+diff+' 小时'
+ }
+ const day26=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'})
+ const valid26=d=>{try{di(d);return true}catch{return false}}
+ const plan26=t=>valid26(t.start)&&valid26(t.end)&&t.end>=t.start
+ function dayStrip26(rows){
+   const holder=$('days26'),today=day26(),groups=new Map()
+   for(const t of rows)if(valid26(t.end)){
+     if(!groups.has(t.end))groups.set(t.end,[])
+     groups.get(t.end).push(t)
+   }
+   if(!groups.size){pickDay26='';holder.hidden=true;return}
+   const dates=[...new Set([...groups.keys(),today])].sort(),next=dates.find(d=>d>today)
+   if(!groups.has(pickDay26))pickDay26=''
+   const nodes=dates.map(d=>{
+     const set=groups.get(d)||[],late=set.filter(t=>d<today&&stateName(t)==='todo').length
+     const revise=set.filter(t=>stateName(t)==='rejected').length
+     const warning=[revise?'待修改 '+revise:'',late?'已过计划日 '+late:''].filter(Boolean).join(' · ')
+     const name=set.length?set[0].title+(set.length>1?' 等 '+set.length+' 项':''):''
+     const cat=d===today?'今天':d===next?'下一交付':''
+     const stamp=d.slice(0,4)===today.slice(0,4)?d.slice(5):d
+     const text='<time datetime="'+d+'">'+(cat?cat+' ':'')+stamp.replaceAll('-','.')+'</time><span>'+esc(name||'无交期')+'</span>'+(warning?'<em>'+warning+'</em>':'')
+     const cls=' class="day26'+(d===today?' now26':d===next?' next26':'')+(warning?' alert26':'')+'"'
+     return set.length?'<button type="button"'+cls+' title="'+esc(d+' '+name)+'" data-day26="'+d+'" aria-expanded="'+(d===pickDay26)+'" aria-controls="dateList26">'+text+'</button>':'<span'+cls+'>'+text+'</span>'
+   }).join('')
+   holder.innerHTML='<div class="dateRail26">'+nodes+'</div><div id="dateList26" hidden></div>'
+   const rail=holder.querySelector('.dateRail26'),box=$('dateList26')
+   function selectDay(){
+     const selected=groups.get(pickDay26)||[]
+     for(const b of holder.querySelectorAll('[data-day26]'))b.setAttribute('aria-expanded',String(b.dataset.day26===pickDay26))
+     for(const line of v.querySelectorAll('.item'))line.classList.toggle('onDay26',!!pickDay26&&line.dataset.due26===pickDay26)
+     box.hidden=!selected.length
+     box.innerHTML=selected.length?'<b>'+pickDay26+' · '+selected.length+' 项</b>'+selected.map(t=>'<button type="button" data-open26="'+esc(t.job)+'">'+esc(t.title)+'<small>'+phase(t)+'</small></button>').join(''):''
+   }
+   holder.onclick=ev=>{
+     const day=ev.target.closest('[data-day26]'),job=ev.target.closest('[data-open26]')
+     if(day){pickDay26=day.dataset.day26===pickDay26?'':day.dataset.day26;selectDay()}
+     if(job)run(job,()=>openTask(job.dataset.open26))
+   }
+   selectDay()
+   return ()=>{
+     const target=rail.querySelector('[aria-expanded=true]')||rail.querySelector('.now26')
+     if(!target)return
+     rail.scrollLeft=target.offsetLeft-rail.clientWidth*.22
+     rail.scrollTop=target.offsetTop-rail.clientHeight*.22
+   }
+ }
+ function chart(rows,receipt){
    if(!items.length)return '<section class="panel">'+empty('暂无已分配的任务。请联系负责人发布，或稍后刷新。')+'</section>'
-   const min=Math.min(...items.map(t=>di(t.start))),end=Math.max(...items.map(t=>di(t.end)))+1,unit=Math.max(1,Math.ceil((end-min)/8)),len=8*unit
-   const ticks=Array.from({length:8},(_,i)=>'<b>'+iso(min+unit*i).slice(5).replace('-','/')+'</b>').join('')
-   const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'})
+   const valid=items.filter(plan26)
+   const min=valid.length?Math.min(...valid.map(t=>di(t.start))):0,end=valid.length?Math.max(...valid.map(t=>di(t.end)))+1:0,unit=Math.max(1,Math.ceil((end-min)/8)),len=8*unit
+   const ticks=valid.length?Array.from({length:8},(_,i)=>'<b>'+iso(min+unit*i).slice(5).replace('-','/')+'</b>').join(''):''
+   const today=day26()
    const offset=(Date.parse(today+'T00:00:00Z')-Date.parse(iso(min)+'T00:00:00Z'))/864e5
    const marker=offset>=0&&offset<len?'<i class="today" aria-hidden="true" style="left:'+((offset+.5)*100/len)+'%"></i>':''
    const controls=[['','全部任务'],['todo','待填报'],['rejected','待修改'],['pending','待审核'],['approved','已通过'],['closed','上次已关闭']]
    const filter=items.length>=5||kind?'<select id="kind" aria-label="筛选任务状态">'+controls.map(([id,name])=>'<option value="'+id+'" '+(kind===id?'selected':'')+'>'+name+' ('+(id?items.filter(t=>stateName(t)===id):items).length+')</option>').join('')+'</select>':'<b>任务 / 计划日期</b>'
    return '<section class="schedule" aria-label="我的甘特排期"><div class="grid axisRow"><div class="axis">'+filter+'</div><div class="scale">'+ticks+marker+'</div><div class="fact">已批进度 / 工时</div><div class="act">状态与填报</div></div>'+
-   (rows.map(t=>{
+   (rows.map((t,i)=>{
      const pending=stateName(t)==='pending',revise=stateName(t)==='rejected'
-     const title=esc(t.title),pct=currentProgress(t),track=(di(t.start)-min)*100/len,width=(di(t.end)+1-di(t.start))*100/len
+     const title=esc(t.title),pct=currentProgress(t),dated=plan26(t),track=dated?(di(t.start)-min)*100/len:0,width=dated?(di(t.end)+1-di(t.start))*100/len:0
      const cmd=pending?'查看':revise?'修改':t.last?.state==='approved'?'更新':'填报'
-     return '<div class="grid item"><div class="axis"><button class="job" type="button" data-key="detail" data-ref="'+esc(t.job)+'">'+title+'</button><small>'+esc(t.start)+' 至 '+esc(t.end)+'</small></div>'+
-      '<div class="lane">'+marker+'<button type="button" class="strip '+(width<10?'short ':'')+(t.report?'confirmed ':'')+(pending?'pending':revise?'revise':pct===100?'finished':'')+'" title="'+title+' · '+cmd+'" aria-label="'+title+'，'+cmd+'" tabindex="-1" data-key="detail" data-ref="'+esc(t.job)+'" style="left:'+track+'%;width:'+width+'%;--fill:'+pct+'%"><i class="track25" aria-hidden="true">'+(pct?'<i class="approved25"></i>':'')+'<i class="shine25"></i></i><b>'+title+'</b></button></div>'+
-      '<div class="fact'+(t.report?' reported':'')+'">'+(t.report?'<strong>'+pct+'%</strong><span>'+esc(t.report.hours)+' h</span>':'<small>暂无实报</small>')+'</div>'+
+     return (receipt?.at===i?receipt.line:'')+'<div data-due26="'+(valid26(t.end)?t.end:'')+'" class="grid item'+(receipt?.job===t.job?' sent26':'')+(pickJob26===t.job?' picked26':'')+'"><div class="axis"><button class="job" type="button" data-key="detail" data-ref="'+esc(t.job)+'">'+title+'</button><small>'+(dated?t.start+' 至 '+t.end:'计划日期待核对')+'</small></div>'+
+      (dated?'<div class="lane">'+marker+'<button type="button" class="strip '+(width<10?'short ':'')+(t.report?'confirmed ':'')+(pending?'pending':revise?'revise':pct===100?'finished':'')+'" title="'+title+' · '+cmd+'" aria-label="'+title+'，'+cmd+'" tabindex="-1" data-key="detail" data-ref="'+esc(t.job)+'" style="left:'+track+'%;width:'+width+'%;--fill:'+pct+'%"><i class="track25" aria-hidden="true">'+(pct?'<i class="approved25"></i>':'')+'<i class="shine25"></i></i><b>'+title+'</b></button></div>':'<div class="lane"></div>')+
+      '<div class="fact'+(t.report?' reported':'')+'">'+(t.report?'<strong>'+pct+'%</strong><span>'+esc(t.report.hours)+' h</span>':'<small>'+(pending?'待审 · 暂无已批':'暂无实报')+'</small>')+'</div>'+
       '<div class="act">'+(t.last?badge(t):'')+btn(cmd,'detail',t.job,pending?'quiet':'text-action')+'</div></div>'
-   }).join('')||'<div class="empty">此状态下没有任务。'+btn('显示全部','all','','bare')+'</div>')+
-   '<footer class="chart-foot"><span>点任务名或甘特条查看详情</span>'+(marker?'<span><i></i>今天 '+esc(today.slice(5).replace('-','/'))+'</span>':'')+'</footer></section>'
+   }).join('')||'<div class="empty">'+(receipt?'已处理完当前筛选的任务。':'此状态下没有任务。')+btn('显示全部','all','','bare')+'</div>')+
+   (receipt?.at===rows.length?receipt.line:'')+
+   '<footer class="chart-foot"><span>条长为计划日期 · 底线为已批进度 · 100% 仍需验收</span>'+(marker?'<span><i></i>今天 '+esc(today.slice(5).replace('-','/'))+'</span>':'')+'</footer></section>'
  }
- function list(){
-   const rows=kind?items.filter(t=>stateName(t)===kind):items
+ function queue26(){
+   const rows=items.filter(t=>!kind||stateName(t)===kind)
+   const rank=t=>({rejected:0,todo:1,pending:2,approved:3,closed:4})[stateName(t)]??5
+   const due=(a,b)=>String(a.end||'9999').localeCompare(String(b.end||'9999'))
+   if(sort26==='action')rows.sort((a,b)=>rank(a)-rank(b)||due(a,b))
+   if(sort26==='end')rows.sort(due)
+   return rows
+ }
+ function list(receipt){
+   const rows=queue26()
    const total=items.reduce((s,t)=>s+Math.round((t.report?.hours||0)*100),0)/100
-   const pending=items.filter(t=>stateName(t)==='pending').length,revise=items.filter(t=>stateName(t)==='rejected').length
-   const metrics='<div class="summary"><span>共 <b>'+items.length+'</b> 项</span>'+(revise?'<span class="attention">待修改 <b>'+revise+'</b></span>':'')+(pending?'<span>待审核 <b>'+pending+'</b></span>':'')+'<span>已批累计 <b>'+total+'</b> 小时</span></div>'
-   show('list','<div class="row heading task-head"><h1>我的任务</h1>'+metrics+btn('刷新','reload')+'</div>'+chart(rows))
+   const parts=[['rejected','待修改','#b74611'],['todo','待填报','#d28b41'],['pending','待审核','#70839a'],['approved','已通过','#639078'],['closed','已关闭','#a6a598']].map(([id,label,color])=>({id,label,color,n:items.filter(t=>stateName(t)===id).length})).filter(q=>q.n)
+   const distribution=parts.map(s=>'<i style="flex:'+s.n+';background:'+s.color+'"></i>').join('')
+   const metrics='<div class="summary"><span>共 <b>'+items.length+'</b> 项</span>'+(parts.length?'<div class="distribution26" aria-hidden="true">'+distribution+'</div>':'')+parts.map(s=>'<button type="button" data-status26="'+s.id+'" aria-pressed="'+(s.id===kind)+'" style="--tone:'+s.color+'">'+s.label+' '+s.n+'</button>').join('')+'<span>已批累计 <b>'+total+'</b> 小时</span></div>'
+   const order=items.length>1?'<select id="sort26" aria-label="任务排序">'+[['start','按开始日'],['end','交付日优先'],['action','待修改优先']].map(([id,label])=>'<option value="'+id+'" '+(sort26===id?'selected':'')+'>'+label+'</option>').join('')+'</select>':''
+   const modes='<div class="layouts26" role="group" aria-label="首页排版">'+layouts26.map(([id,n])=>'<button type="button" data-layout26="'+id+'" aria-pressed="'+(layout26===id)+'">'+n+'</button>').join('')+'</div>'
+   show('list','<div class="row heading task-head"><h1>我的任务</h1>'+modes+order+btn('刷新','reload')+'</div><div id="work26" data-view26="'+layout26+'">'+metrics+'<section id="days26" aria-label="我的交付日历"></section>'+chart(rows,receipt)+'</div>')
+   const center=dayStrip26(rows)
+   center?.()
+   const controls=v.querySelectorAll('[data-layout26]')
+   for(const b of controls)b.onclick=()=>{
+     layout26=b.dataset.layout26
+     try{localStorage.setItem(layoutKey26,layout26)}catch{}
+     $('work26').dataset.view26=layout26
+     for(const c of controls)c.setAttribute('aria-pressed',String(c===b))
+     center?.();drawVisual25()
+   }
+   for(const b of v.querySelectorAll('[data-status26]'))b.onclick=()=>{
+     const k=b.dataset.status26;kind=k===kind?'':k;list();v.querySelector('[data-status26="'+k+'"]')?.focus({preventScroll:true});drawVisual25()
+   }
+   if($('sort26'))$('sort26').onchange=ev=>{sort26=ev.target.value;list();$('sort26')?.focus({preventScroll:true});drawVisual25()}
    if($('kind'))$('kind').onchange=e=>{kind=e.target.value;list();$('kind')?.focus({preventScroll:true});drawVisual25()}
  }
  const details=(t,inline=false)=>t.last?'<div class="entry"><div class="row">'+(inline?'':badge(t))+'<small>'+esc(dateLabel(t.last.decided||t.last.submitted))+'</small></div><p>本次提交　'+info(t.last)+'　·　'+esc(t.last.start)+' 至 '+esc(t.last.end)+'</p><p class="note">'+esc(t.last.note)+'</p>'+(t.last.reason?'<p class="notice note">审核意见　'+esc(t.last.reason)+'</p>':'')+'</div>':''
  function updates(){
    const rows=items.filter(t=>t.last).sort((a,b)=>Date.parse(b.last.decided||b.last.submitted)-Date.parse(a.last.decided||a.last.submitted))
-   show('updates',lead('审核动态','每项任务仅展示最近一次提交。',btn('刷新','reload'))+(rows.map(t=>'<section class="panel"><div class="row"><div>'+itemTitle(t)+'</div>'+btn('查看任务','detail',t.job)+'</div>'+details(t)+'</section>').join('')||empty('提交后可在这里查看审核进展。')))
+   const groups=[['rejected','需要修改'],['pending','等待审核'],['done','已处理']].map(([state,label])=>{
+     const group=rows.filter(t=>state==='done'?!['rejected','pending'].includes(stateName(t)):stateName(t)===state)
+     return group.length?'<section class="updateGroup26 '+state+'"><h2>'+label+' <small>'+group.length+' 项</small></h2><div>'+group.map(t=>'<section class="panel"><div class="row"><div>'+itemTitle(t)+'</div>'+btn(state==='rejected'?'去修改':'查看任务','detail',t.job)+'</div><div class="progress26" aria-hidden="true"><i style="width:'+Math.min(100,Math.max(0,Number(t.last.progress)||0))+'%"></i></div>'+details(t)+'</section>').join('')+'</div></section>':''
+   }).join('')
+   show('updates',lead('审核动态','每项任务显示最近一次提交，按处理状态分组。',btn('刷新','reload'))+(groups||empty('提交后可在这里查看审核进展。')))
  }
  const find=id=>{const t=items.find(x=>x.job===id);ensure(t,'任务已变更，请先刷新。');return t}
  function detail(id){
@@ -265,7 +358,7 @@
    if(t.last?.state==='pending'){show('detail',head+'<section class="panel">'+desc+details(t,true)+'<p class="notice">已提交，等待审核。</p></section>');return}
    show('detail',head+'<form id="report" data-job="'+esc(id)+'" class="panel">'+desc+
    (t.last?.reason?'<p class="notice note">审核意见　'+esc(t.last.reason)+'</p>':'')+
-   '<div class="pair sp"><label>个人进度（%）<input required inputmode="numeric" type="number" name="progress" min="0" max="100" step="1" placeholder="0–100" value="'+(d.progress??'')+'"></label><label>累计实际工时（小时）<input required inputmode="decimal" type="number" name="hours" min="0" max="9999" step="0.01" placeholder="例如 7.5" value="'+(d.hours??'')+'"></label></div><small>填写本分段截至目前的累计总工时。审批后会替换上一次的值。</small>'+
+   '<div class="pair sp"><label>个人进度（%）<input required inputmode="numeric" type="number" name="progress" min="0" max="100" step="1" placeholder="0–100" value="'+(d.progress??'')+'"></label><label>累计实际工时（小时）<input required aria-describedby="effort26" inputmode="decimal" type="number" name="hours" min="0" max="9999" step="0.01" placeholder="例如 7.5" value="'+(d.hours??'')+'"></label></div><small id="effort26" aria-live="polite"></small>'+
    '<label>问题说明 / 调期原因<textarea rows="4" name="note" maxlength="1200" placeholder="进展、需要协助的事项，或申请调期的原因">'+esc(d.note)+'</textarea></label>'+
    '<details '+(moving?'open':'')+'><summary>申请调整排期</summary><div class="pair sp"><label>开始日<input required type="date" name="start" value="'+esc(d.start||t.start)+'"></label><label>结束日（含）<input required type="date" name="end" value="'+esc(d.end||t.end)+'"></label></div><small>如需调期，请注明原因并保留原工作日数。</small></details>'+
    '<div class="tools right sp">'+'<button class="primary" type="submit">提交审核</button></div></form>')
@@ -303,15 +396,43 @@
    const values=stats({progress:+x.progress,hours:+x.hours})
    ensure(di(x.end)>=di(x.start),'结束日期不能早于开始日期。')
    ensure((x.start===t.start&&x.end===t.end)||x.note.trim(),readable.reason_required)
-   const z=await remote({op:'submit',ticket,job:t.job,revision:t.revision,...values,start:x.start,end:x.end,note:x.note.trim()})
-   adopt(z);dirty=false;kind='';selection.clear();step=0;chosen='';goingBack=false;list();toast('已在线提交，等待审核。你可以在「审核动态」查看结果。')
+   const queue=queue26(),pos=queue.findIndex(r=>r.job===t.job)
+   const fields=Array.from(form.elements).filter(f=>!f.disabled)
+   fields.forEach(f=>f.disabled=true)
+   form.setAttribute('aria-busy','true')
+   toast('正在提交「'+t.title+'」…')
+   let z
+   try{
+     z=await remote({op:'submit',ticket,job:t.job,revision:t.revision,...values,start:x.start,end:x.end,note:x.note.trim()})
+     if(!form.isConnected)return
+     const result=z?.items?.find(r=>r.job===t.job)
+     ensure(result?.last?.state==='pending'&&result.last.progress===values.progress&&result.last.hours===values.hours&&result.last.start===x.start&&result.last.end===x.end,'未能核对回执。请先检查审核动态，再决定是否重试。')
+     adopt(z)
+   }finally{
+     form.removeAttribute('aria-busy');fields.forEach(f=>f.disabled=false)
+   }
+   dirty=false;selection.clear();step=0;goingBack=false
+   const rest=queue26()
+   const back=originPage==='updates'
+   const at=kind&&pos>=0?Math.min(pos,rest.length):-1
+   const line='<div class="receipt26">✓ '+esc(t.title)+' · 已提交 · 待审</div>'
+   if(back)updates();else list({at,line,job:t.job})
+   chosen=''
+   toast('✓ 「'+t.title+'」已在线提交，等待审核。'+delta26(t,values.hours))
+   window.scrollTo(0,originY)
+   const buttons=[...v.querySelectorAll(back?'.panel [data-key=detail]':'.job')]
+   const next=buttons.find(b=>b.dataset.ref===t.job)||buttons[Math.min(Math.max(0,at),buttons.length-1)]||$('kind')
+   next?.focus({preventScroll:true})
+   next?.scrollIntoView?.({block:'nearest'})
+   const marker=v.querySelector('.receipt26,.sent26')||next?.closest('.panel')
+   if(marker)drawVisual25(marker)
  }
  const actions={list:()=>exitTo('list'),updates:()=>exitTo('updates'),back:()=>exitTo(originPage),all:()=>{kind='';list()},reload:()=>load(),detail:openTask,activate:()=>signin(true),signin:()=>signin(),logout:()=>{if(!allowReturn())return;const token=ticket;reset();if(token)remote({op:'logout',ticket:token}).catch(()=>{})}}
  async function run(button,fn){
    if(busy)return
    busy=true;toast()
    const old=button?.textContent
-   if(button&&button.id!=='brand'){button.disabled=true;if(button.type==='submit'||button.dataset.key==='reload')button.textContent='处理中…'}
+   if(button&&button.id!=='brand'){button.disabled=true;if(button.type==='submit'||button.dataset.key==='reload')button.textContent=button.form?.id==='report'?'提交中…':'处理中…'}
    try{await fn()}catch(e){toast(e.message,true)}
    finally{busy=false;if(button&&button.id!=='brand'){button.disabled=false;if(button.type==='submit'||button.dataset.key==='reload')button.textContent=old}}
  }
@@ -407,16 +528,16 @@
    if(quiet)layer.style.background='#229e8f30'
    else {
      const wash=doc.createElement('i')
-     Object.assign(wash.style,{display:'block',position:'absolute',top:(y-radius)+'px',left:(x-radius)+'px',width:radius*2+'px',height:radius*2+'px',borderRadius:'50%',background:strong?'radial-gradient(circle,#a1ffe233 52%,#6ce6cd88 86%,#13b49d99 94%,transparent 100%)':'#41cbb94a'})
+     Object.assign(wash.style,{display:'block',position:'absolute',top:(y-radius)+'px',left:(x-radius)+'px',width:radius*2+'px',height:radius*2+'px',borderRadius:'50%',background:strong?'radial-gradient(circle,#9feeff33 52%,#69dbff88 86%,#06aeed99 94%,transparent 100%)':'#46c9fb4a'})
      layer.append(wash)
      animate(wash,[{transform:'scale(.03)'},{transform:'scale(1.04)'}],strong?440:285)
      if(strong){
        const sweep=doc.createElement('i')
-       Object.assign(sweep.style,{display:'block',position:'absolute',inset:'0',background:'linear-gradient(110deg,transparent 18%,#80f9dc55 34%,#fff9 49%,#65edd34a 63%,transparent 79%)'})
+       Object.assign(sweep.style,{display:'block',position:'absolute',inset:'0',background:'linear-gradient(110deg,transparent 18%,#77e6ff55 34%,#fff9 49%,#72cdff4a 63%,transparent 79%)'})
        layer.append(sweep)
        animate(sweep,[{transform:'translateX(-90%)'},{transform:'translateX(110%)'}],465)
-       layer.style.boxShadow='inset 0 0 0 1.5px #17c1a7,0 0 14px #15bc9c66'
-     }else layer.style.boxShadow='inset 0 0 0 1px #12948077'
+       layer.style.boxShadow='inset 0 0 0 1.5px #25bffd,0 0 14px #1499e566'
+     }else layer.style.boxShadow='inset 0 0 0 1px #1694b977'
    }
    const fade=animate(layer,[{opacity:1},{opacity:.93,offset:.33},{opacity:0}],quiet?135:strong?555:355)
    fade.onfinish=fade.oncancel=()=>layer.remove()
