@@ -94,7 +94,7 @@
    if(!ticket){selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false}
    updateRail(name,changed)
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.9.0'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.9.1'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form)form.addEventListener('input',()=>{dirty=true})
@@ -318,8 +318,9 @@
  const reduced=()=>limit.value==='yes'||(limit.value==='auto'&&!!prefs?.matches)
  function apply(){
    html.dataset.fx23=mode
+   html.dataset.motion23=limit.value
    const off=reduced()
-   if(!system)html.toggleAttribute('data-reduce20',off)
+   html.toggleAttribute('data-reduce20',off)
    choices.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.profile===mode)))
    const title=modes.find(m=>m[0]===mode)[1]
    button.title='动效方案 · '+title+(off?' · 已减少动态效果':'')

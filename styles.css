@@ -263,7 +263,7 @@ summary{cursor:pointer;font-weight:600;color:var(--blue)}
  summary{line-height:40px}
  #report button.primary{min-height:44px}
 }
-@media(prefers-reduced-motion:no-preference){
+@media all{
  :is(button,select,input,textarea):not(:disabled){transition:color .14s ease,background-color .14s ease,border-color .14s ease,box-shadow .14s ease,scale .14s var(--ease)}
  button:not(:disabled):active{scale:.975}
  .bar button:not(:disabled):active{scale:.962}
@@ -283,7 +283,7 @@ summary{cursor:pointer;font-weight:600;color:var(--blue)}
  :root[data-fx23=bold] .rail-title svg{animation:tilt .4s var(--ease)}
  :root[data-fx23=bold] [data-view=detail] #content>.panel,:root[data-fx23=bold] .hero form{animation:lift-bold .42s var(--ease)}
 }
-@media(hover:hover) and (prefers-reduced-motion:no-preference){
+@media(hover:hover){
  #rail button:hover svg,#menuOpen:hover svg{translate:0 -2px;scale:1.1}
  :root[data-fx23=bold] #rail button:hover svg,:root[data-fx23=bold] #menuOpen:hover svg{translate:0 -3px;scale:1.17}
 }
@@ -299,7 +299,7 @@ summary{cursor:pointer;font-weight:600;color:var(--blue)}
  .primary:enabled:hover,.text-action:enabled:hover{box-shadow:0 2px 8px #15464822}
 }
 @media(prefers-reduced-motion:reduce){
- *,*::after,*::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ html:not([data-motion23=no]) *,html:not([data-motion23=no]) *::after,html:not([data-motion23=no]) *::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
 :root[data-fx23=quiet] :is(.bar,#rail,#railShade,.sheet),
 :root[data-fx23=quiet] :is(.bar,#rail,.sheet) *{animation:none!important;transition-duration:.09s!important;scale:1!important;translate:none!important}
@@ -347,5 +347,7 @@ summary{cursor:pointer;font-weight:600;color:var(--blue)}
 html:not([data-reduce20],[data-fx23=quiet]) #fxPanel23{animation:reveal23 .23s ease-out}
 html:not([data-reduce20],[data-fx23=quiet]) #fxPanel23 .fxTrack23 i{transition:left .36s cubic-bezier(.25,.85,.22,1)}
 html[data-fx23=bold]:not([data-reduce20]) #fxPanel23 .fxTrack23 i{transition:left .52s cubic-bezier(.2,1.22,.34,1);background:linear-gradient(#fff,#61ecda)}
+html[data-motion23=no][data-fx23=bold] #fxPanel23 .fxTrack23 i{transition-duration:.52s!important}
+html[data-motion23=no][data-fx23=normal] #fxPanel23 .fxTrack23 i{transition-duration:.36s!important}
 html[data-reduce20] :is(#rail,.sheet,.bar,#fxPanel23),html[data-reduce20] :is(#rail,.sheet,.bar,#fxPanel23) *{animation:none!important;transition:none!important;scale:1!important;translate:none!important}
 html[data-fx23=quiet] :is(#chartDrawer20,.studio-match,#releaseInfo17,#studioOptions,#studioExtras,#dock15,#grid .picked20){animation:none!important}
