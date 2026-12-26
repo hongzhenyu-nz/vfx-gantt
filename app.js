@@ -27,15 +27,74 @@
  let originPage='list',originY=0,chosen='',dirty=false,kind='',serial=0,step=0,goingBack=false
  const stateName=t=>t.last?.state||'todo'
  const routeName=k=>k==='updates'?'审核动态':'我的任务'
+ // Keep the navigation mounted during live list refreshes. Only changing
+ // screens resets its desktop width. No menu preference leaves this tab.
+ const rail=$('rail'),toggle=$('railToggle'),opener=$('menuOpen'),shade=$('railShade')
+ const narrowScreen=window.matchMedia?.('(max-width:760px)')
+ let compact=false,drawer=false
+ const mobile=()=>narrowScreen?.matches??(window.innerWidth<=760)
+ const tab=(name,key,short,path)=>'<button type="button" data-key="'+key+'" title="'+name+'" aria-label="'+name+'" data-short="'+short+'"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg><span>'+name+'</span></button>'
+ function renderRail(){
+   const small=mobile(),open=!!ticket&&small&&drawer
+   if(ticket)document.body.dataset.rail=small?(open?'open':'closed'):(compact?'narrow':'wide')
+   else delete document.body.dataset.rail
+   rail.hidden=!ticket||small&&!open;shade.hidden=!open;opener.hidden=!ticket||!small
+   document.querySelector('.bar').toggleAttribute('inert',open)
+   document.querySelector('.sheet').toggleAttribute('inert',open)
+   opener.setAttribute('aria-expanded',String(open))
+   toggle.title=small?'关闭侧栏':compact?'展开侧栏':'收起侧栏'
+   toggle.setAttribute('aria-label',toggle.title)
+   toggle.setAttribute('aria-expanded',String(small?open:!compact))
+ }
+ function closeDrawer(){
+   if(!drawer)return
+   drawer=false;renderRail();opener.focus({preventScroll:true})
+ }
+ opener.onclick=()=>{
+   if(!ticket||!mobile())return
+   drawer=true;renderRail();toggle.focus({preventScroll:true})
+ }
+ toggle.onclick=()=>{if(mobile())closeDrawer();else{compact=!compact;renderRail()}}
+ shade.onclick=closeDrawer
+ nav.addEventListener('click',e=>{if(e.target.closest('[data-key]'))closeDrawer()})
+ document.addEventListener('keydown',e=>{
+   if(!drawer)return
+   if(e.key==='Escape'){e.preventDefault();closeDrawer()}
+   if(e.key==='Tab'){
+     const last=nav.lastElementChild
+     if(e.shiftKey&&document.activeElement===toggle){e.preventDefault();last.focus()}
+     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();toggle.focus()}
+   }
+ })
+ const resizeRail=()=>{drawer=false;renderRail()}
+ if(narrowScreen)narrowScreen.addEventListener?.('change',resizeRail)
+ else window.addEventListener('resize',resizeRail)
+ function updateRail(name,changed){
+   if(changed||!ticket){compact=name==='list';drawer=false}
+   if(!ticket){nav.replaceChildren();$('account').replaceChildren()}
+   else{
+     if(!nav.firstElementChild){
+       nav.innerHTML=tab('我的任务','list','任务','M3 3v18h18 M7 6h8v2H7z M11 12h9v2h-9z M7 17h7')+
+         tab('审核动态','updates','审核','M9 5H6a2 2 0 0 0-2 2v13a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V7a2 2 0 0 0-2-2h-3 M9 3h6v4H9z M8 14l3 3 5-6')
+       $('account').innerHTML='<span class="handle"></span>'+btn('退出','logout','','xbutton')
+     }
+     $('account').querySelector('.handle').textContent=user
+     for(const button of nav.children){
+       const current=button.dataset.key===(name==='detail'?originPage:name)
+       button.classList.toggle('active',current)
+       if(current)button.setAttribute('aria-current','page')
+       else button.removeAttribute('aria-current')
+     }
+   }
+   renderRail()
+ }
  function show(name,body){
+   const changed=page!==name
    page=name;v.innerHTML=body;toast();window.scrollTo(0,0);dirty=false
    if(!ticket){selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false}
-   const main=name==='detail'?originPage:name
-   const tab=(name,key)=>btn(name,key,'',key===main?'active':'bare')
-   nav.innerHTML=ticket?'<div class="tabs">'+tab('我的任务','list')+tab('审核动态','updates')+'</div><div class="account"><span class="handle">'+esc(user)+'</span>'+btn('退出','logout','','xbutton')+'</div>':''
-   nav.querySelector('.active')?.setAttribute('aria-current','page')
+   updateRail(name,changed)
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.8.1'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.9.0'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form)form.addEventListener('input',()=>{dirty=true})
@@ -228,4 +287,125 @@
    if(s){invite=s[1];signin(true)}
  }
  window.addEventListener('hashchange',start);start()
+})()
+
+/* Shared motion control */
+/* Visual feedback only. No form actions or personal values are observed. */
+;(()=>{
+ 'use strict'
+ const doc=document,html=doc.documentElement,button=doc.getElementById('fxSwitch23')
+ if(!button||doc.getElementById('fxPanel23'))return
+ const prefs=window.matchMedia?.('(prefers-reduced-motion: reduce)')
+ const modes=[['bold','强化酷炫版','扫光、扩散光圈和图标弹起'],['normal','柔和自然版','轻按回弹，书签顺滑切换'],['quiet','微弱简单版','仅保留短暂的明暗反馈']]
+ const valid=x=>modes.some(m=>m[0]===x)
+ const saved=k=>{try{return localStorage.getItem(k)}catch{return null}}
+ const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}
+ const key='vfx.ui.fx23',safety='vfx.ui.motion.20',system=null
+ let mode=saved(key)
+ if(!valid(mode))mode='normal'
+ const box=doc.createElement('section')
+ box.id='fxPanel23';box.hidden=true;box.setAttribute('aria-label','动效方案');box.setAttribute('role','dialog')
+ box.innerHTML='<div class="fxHead23"><b>动效方案</b><button type="button" aria-label="关闭动效方案">×</button></div>'+
+  '<div class="fxList23">'+modes.map(([k,n,d],i)=>'<button type="button" data-profile="'+k+'" aria-label="'+n+'"><i aria-hidden="true">'+
+   '<svg viewBox="0 0 24 24"><path d="'+['M13 2 4 13h7l-1 9L20 9h-8z','M3 10q4-6 9 0t9 0M3 16q4-6 9 0t9 0','M5 12h14'][i]+'"/></svg></i><span><b>'+n+'</b><small>'+d+'</small></span><em aria-hidden="true">✓</em></button>').join('')+'</div>'+
+  '<div class="fxPlay23"><div class="fxTrack23" aria-hidden="true"><i></i></div><button type="button" id="fxTry23"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 10 7-10 7z"/></svg>重播动效</button></div>'+
+  '<label>减少动态效果<select aria-label="动效方案的减少动态效果"><option value="auto">跟随系统</option><option value="yes">始终减少</option><option value="no">完整动效</option></select></label><p role="status"></p>'
+ doc.body.append(box)
+ const choices=[...box.querySelectorAll('[data-profile]')],limit=box.querySelector('select'),message=box.querySelector('p')
+ const play=box.querySelector('#fxTry23'),track=box.querySelector('.fxTrack23'),icon=play.querySelector('svg')
+ const cached=system?.value||saved(safety)
+ if(['yes','auto','no'].includes(cached))limit.value=cached
+ const reduced=()=>limit.value==='yes'||(limit.value==='auto'&&!!prefs?.matches)
+ function apply(){
+   html.dataset.fx23=mode
+   const off=reduced()
+   if(!system)html.toggleAttribute('data-reduce20',off)
+   choices.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.profile===mode)))
+   const title=modes.find(m=>m[0]===mode)[1]
+   button.title='动效方案 · '+title+(off?' · 已减少动态效果':'')
+   message.textContent=off?'已减少动态效果。选「完整动效」可体验三档。':title+' · 仅在此浏览器生效'
+ }
+ const ease='cubic-bezier(.22,.8,.36,1)'
+ const animate=(node,frames,duration)=>node?.animate?.(frames,{duration,easing:ease})
+ // Draw in a detached, non-interactive layer. A route change or a label
+ // replacement cannot truncate click feedback, or change the click target.
+ function pulse(target,point){
+   if(!target?.animate||reduced()||!target.isConnected)return
+   const r=target.getBoundingClientRect()
+   if(r.width<4||r.height<4||r.width>360||r.height>120)return
+   const strong=mode==='bold',quiet=mode==='quiet'
+   const layer=doc.createElement('span')
+   layer.setAttribute('aria-hidden','true');layer.className='tapLayer23'
+   const x=point?.detail?Math.max(0,Math.min(r.width,point.clientX-r.left)):r.width/2
+   const y=point?.detail?Math.max(0,Math.min(r.height,point.clientY-r.top)):r.height/2
+   const radius=Math.ceil(Math.hypot(Math.max(r.width-x,x),Math.max(r.height-y,y)))
+   const color=getComputedStyle(target).borderRadius||'7px'
+   Object.assign(layer.style,{position:'fixed',pointerEvents:'none',overflow:'hidden',display:'block',zIndex:'2147483600',margin:'0',padding:'0',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',borderRadius:color==='0px'?'7px':color})
+   const rails=target.closest('#rail')
+   if(rails){
+     // Side controls move with the panel. Anchor to the icon instead of
+     // leaving a detached flash at the old width.
+     const graphic=target.querySelector('svg')
+     if(!quiet&&graphic)animate(graphic,strong?[{transform:'scale(.78) rotate(-9deg)'},{transform:'scale(1.22) rotate(5deg)',offset:.44},{transform:'none'}]:[{transform:'scale(.85)'},{transform:'scale(1.06)',offset:.55},{transform:'none'}],strong?480:300)
+     if(quiet)animate(target,[{opacity:.68},{opacity:1}],130)
+     return
+   }
+   doc.body.append(layer)
+   if(quiet)layer.style.background='#229e8f30'
+   else {
+     const wash=doc.createElement('i')
+     Object.assign(wash.style,{display:'block',position:'absolute',top:(y-radius)+'px',left:(x-radius)+'px',width:radius*2+'px',height:radius*2+'px',borderRadius:'50%',background:strong?'radial-gradient(circle,#a1ffe233 52%,#6ce6cd88 86%,#13b49d99 94%,transparent 100%)':'#41cbb94a'})
+     layer.append(wash)
+     animate(wash,[{transform:'scale(.03)'},{transform:'scale(1.04)'}],strong?440:285)
+     if(strong){
+       const sweep=doc.createElement('i')
+       Object.assign(sweep.style,{display:'block',position:'absolute',inset:'0',background:'linear-gradient(110deg,transparent 18%,#80f9dc55 34%,#fff9 49%,#65edd34a 63%,transparent 79%)'})
+       layer.append(sweep)
+       animate(sweep,[{transform:'translateX(-90%)'},{transform:'translateX(110%)'}],465)
+       layer.style.boxShadow='inset 0 0 0 1.5px #17c1a7,0 0 14px #15bc9c66'
+     }else layer.style.boxShadow='inset 0 0 0 1px #12948077'
+   }
+   const fade=animate(layer,[{opacity:1},{opacity:.93,offset:.33},{opacity:0}],quiet?135:strong?555:355)
+   fade.onfinish=fade.oncancel=()=>layer.remove()
+ }
+ function preview(){
+   track.classList.toggle('end23')
+   if(reduced())return
+   pulse(play)
+   if(mode==='quiet')return
+   animate(icon,mode==='bold'?[{transform:'translateX(-2px) scale(.7)'},{transform:'translateX(3px) scale(1.25)',offset:.44},{transform:'none'}]:[{transform:'scale(.84)'},{transform:'scale(1.06)',offset:.6},{transform:'none'}],mode==='bold'?500:300)
+ }
+ function visible(show,restore=false){
+   box.hidden=!show;button.setAttribute('aria-expanded',String(show))
+   if(show){apply();choices.find(b=>b.dataset.profile===mode).focus({preventScroll:true})}
+   else if(restore)button.focus({preventScroll:true})
+ }
+ doc.addEventListener('click',ev=>{
+   const path=ev.composedPath()
+   const target=path.find(el=>el?.matches?.('button,[role=button]'))
+   if(!box.hidden&&!path.includes(box)&&!path.includes(button))visible(false)
+   if(!target||target.matches(':disabled,[aria-disabled=true],[draggable=true],.drag15,.strip,[data-profile],#fxTry23')||target.closest('.bar-task'))return
+   pulse(target,ev)
+ },true)
+ button.addEventListener('click',()=>visible(box.hidden,true))
+ box.querySelector('.fxHead23 button').onclick=()=>visible(false,true)
+ choices.forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.profile;keep(key,mode);apply();preview()}))
+ play.onclick=preview
+ limit.onchange=()=>{
+   if(system){system.value=limit.value;system.dispatchEvent(new Event('change',{bubbles:true}))}
+   else keep(safety,limit.value)
+   apply();preview()
+ }
+ system?.addEventListener('change',()=>{limit.value=system.value;apply()})
+ prefs?.addEventListener?.('change',apply)
+ window.addEventListener('keydown',ev=>{
+   if(box.hidden)return
+   if(ev.key==='Escape'){ev.preventDefault();ev.stopImmediatePropagation();visible(false,true)}
+   else if(ev.key==='Tab'){
+     const first=box.querySelector('button')
+     if(ev.shiftKey&&doc.activeElement===first){ev.preventDefault();limit.focus()}
+     if(!ev.shiftKey&&doc.activeElement===limit){ev.preventDefault();first.focus()}
+   }
+ },true)
+ apply()
 })()
