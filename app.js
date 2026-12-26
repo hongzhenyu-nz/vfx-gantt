@@ -137,7 +137,7 @@
    if(!ticket){selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed)
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.11.2'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.11.3'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){
@@ -243,33 +243,45 @@
  const valid26=d=>{try{di(d);return true}catch{return false}}
  const plan26=t=>valid26(t.start)&&valid26(t.end)&&t.end>=t.start
  function dayStrip26(rows){
-   const holder=$('days26'),today=day26(),groups=new Map()
+   const holder=$('days26'),today=day26(),groups=new Map(),months=new Map()
    for(const t of rows)if(valid26(t.end)){
-     if(!groups.has(t.end))groups.set(t.end,[])
-     groups.get(t.end).push(t)
+     const m=t.end.slice(0,7)
+     if(!months.has(m))months.set(m,[])
+     months.get(m).push(t)
+   }
+   const days=t=>Math.round((Date.parse(t.end)-Date.parse(today))/864e5)
+   const rank=t=>stateName(t)==='rejected'?0:stateName(t)==='todo'?(days(t)<0?1:days(t)<=7?2:3):stateName(t)==='pending'?4:5
+   const priority=(a,b)=>rank(a)-rank(b)||a.end.localeCompare(b.end)||String(a.job).localeCompare(String(b.job))
+   const reason=t=>rank(t)===1?'已过计划日':rank(t)===2?(days(t)===0?'今天到期':'距交付 '+days(t)+' 天'):phase(t)
+   const name=t=>[typeof t.mod==='string'?t.mod.trim():'',t.title].filter(Boolean).join(' · ')
+   for(const [m,set] of months){
+     const dense=new Set(set.map(t=>t.end)).size>2||months.size>4
+     for(const t of set.sort(priority)){
+       const key=dense?m:t.end
+       if(!groups.has(key))groups.set(key,[])
+       groups.get(key).push(t)
+     }
    }
    if(!groups.size){pickDay26='';holder.hidden=true;return}
-   const dates=[...new Set([...groups.keys(),today])].sort(),next=dates.find(d=>d>today)
+   const dates=[...groups.keys()].sort()
+   const focus=dates.slice().sort((a,b)=>priority(groups.get(a)[0],groups.get(b)[0]))[0]
    if(!groups.has(pickDay26))pickDay26=''
    const nodes=dates.map(d=>{
-     const set=groups.get(d)||[],late=set.filter(t=>d<today&&stateName(t)==='todo').length
-     const revise=set.filter(t=>stateName(t)==='rejected').length
-     const warning=[revise?'待修改 '+revise:'',late?'已过计划日 '+late:''].filter(Boolean).join(' · ')
-     const name=set.length?set[0].title+(set.length>1?' 等 '+set.length+' 项':''):''
-     const cat=d===today?'今天':d===next?'下一交付':''
-     const stamp=d.slice(0,4)===today.slice(0,4)?d.slice(5):d
-     const text='<time datetime="'+d+'">'+(cat?cat+' ':'')+stamp.replaceAll('-','.')+'</time><span>'+esc(name||'无交期')+'</span>'+(warning?'<em>'+warning+'</em>':'')
-     const cls=' class="day26'+(d===today?' now26':d===next?' next26':'')+(warning?' alert26':'')+'"'
-     return set.length?'<button type="button"'+cls+' title="'+esc(d+' '+name)+'" data-day26="'+d+'" aria-expanded="'+(d===pickDay26)+'" aria-controls="dateList26">'+text+'</button>':'<span'+cls+'>'+text+'</span>'
+     const set=groups.get(d),t=set[0],warning=rank(t)<=2
+     const stamp=t.end.slice(0,4)===today.slice(0,4)?t.end.slice(5):t.end
+     const count=set.length>1?'　'+(d.length===7?'当月':'同日')+' '+set.length+' 项':''
+     const text='<time datetime="'+t.end+'">'+stamp.replaceAll('-','.')+count+'</time><span>'+esc(name(t))+'</span><em>'+esc(reason(t))+'</em>'
+     const cls=' class="day26'+(t.end===today?' now26':'')+(d===focus?' next26':'')+(warning?' alert26':'')+'"'
+     return '<button type="button"'+cls+' title="'+esc(t.end+' '+name(t)+' · '+reason(t))+'" data-day26="'+d+'" aria-expanded="'+(d===pickDay26)+'" aria-controls="dateList26">'+text+'</button>'
    }).join('')
-   holder.innerHTML='<div class="dateRail26">'+nodes+'</div><div id="dateList26" hidden></div>'
+   holder.innerHTML='<div class="nodeHead29"><b>我的关键需求节点</b><small>计划交付 · '+months.size+' 个月有安排</small></div><div class="dateRail26">'+nodes+'</div><div id="dateList26" hidden></div>'
    const rail=holder.querySelector('.dateRail26'),box=$('dateList26')
    function selectDay(){
      const selected=groups.get(pickDay26)||[]
      for(const b of holder.querySelectorAll('[data-day26]'))b.setAttribute('aria-expanded',String(b.dataset.day26===pickDay26))
-     for(const line of v.querySelectorAll('.item'))line.classList.toggle('onDay26',!!pickDay26&&line.dataset.due26===pickDay26)
+     for(const line of v.querySelectorAll('.item'))line.classList.toggle('onDay26',!!pickDay26&&line.dataset.due26.startsWith(pickDay26))
      box.hidden=!selected.length
-     box.innerHTML=selected.length?'<b>'+pickDay26+' · '+selected.length+' 项</b>'+selected.map(t=>'<button type="button" data-open26="'+esc(t.job)+'">'+esc(t.title)+'<small>'+phase(t)+'</small></button>').join(''):''
+     box.innerHTML=selected.length?'<b>'+pickDay26+' · '+selected.length+' 项</b>'+selected.map(t=>'<button type="button" data-open26="'+esc(t.job)+'">'+t.end.slice(5).replace('-','.')+' '+esc(name(t))+'<small>'+esc(reason(t))+'</small></button>').join(''):''
    }
    holder.onclick=ev=>{
      const day=ev.target.closest('[data-day26]'),job=ev.target.closest('[data-open26]')
@@ -278,7 +290,7 @@
    }
    selectDay()
    return ()=>{
-     const target=rail.querySelector('[aria-expanded=true]')||rail.querySelector('.now26')
+     const target=rail.querySelector('[aria-expanded=true]')||rail.querySelector('.next26')
      if(!target)return
      rail.scrollLeft=target.offsetLeft-rail.clientWidth*.22
      rail.scrollTop=target.offsetTop-rail.clientHeight*.22
@@ -323,7 +335,7 @@
    const metrics='<div class="summary"><span>共 <b>'+items.length+'</b> 项</span>'+(parts.length?'<div class="distribution26" aria-hidden="true">'+distribution+'</div>':'')+parts.map(s=>'<button type="button" data-status26="'+s.id+'" aria-pressed="'+(s.id===kind)+'" style="--tone:'+s.color+'">'+s.label+' '+s.n+'</button>').join('')+'<span>已批累计 <b>'+total+'</b> 小时</span></div>'
    const order=items.length>1?'<select id="sort26" aria-label="任务排序">'+[['start','按开始日'],['end','交付日优先'],['action','待修改优先']].map(([id,label])=>'<option value="'+id+'" '+(sort26===id?'selected':'')+'>'+label+'</option>').join('')+'</select>':''
    const modes='<div class="layouts26" role="group" aria-label="首页排版">'+layouts26.map(([id,n])=>'<button type="button" data-layout26="'+id+'" aria-pressed="'+(layout26===id)+'">'+n+'</button>').join('')+'</div>'
-   show('list','<div class="row heading task-head"><h1>我的任务</h1>'+modes+order+btn('刷新','reload')+'</div><div id="work26" data-view26="'+layout26+'">'+metrics+'<section id="days26" aria-label="我的交付日历"></section>'+chart(rows,receipt)+'</div>')
+   show('list','<div class="row heading task-head"><h1>我的任务</h1>'+modes+order+btn('刷新','reload')+'</div><div id="work26" data-view26="'+layout26+'">'+metrics+'<section id="days26" aria-label="我的关键需求节点"></section>'+chart(rows,receipt)+'</div>')
    const center=dayStrip26(rows)
    center?.()
    const controls=v.querySelectorAll('[data-layout26]')

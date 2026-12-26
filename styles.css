@@ -495,6 +495,17 @@ body[data-view=detail] .plan{box-shadow:inset 3px 0 var(--blue)}
  #railShade{background:#10101366;backdrop-filter:blur(2.5px)}
 }
 
+.nodeHead29{display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;color:var(--ink);font-size:14px;line-height:1.4}
+.nodeHead29 small{font-size:12px}
+#days26 .day26{flex-basis:152px;max-width:230px;padding-right:5px}
+#days26 .day26 span{font-weight:620;font-size:13px}
+#days26 .day26:not(.alert26) em{color:var(--muted)}
+#days26 .day26.next26 time{font-weight:720;color:var(--blue)}
+#days26 .day26.now26 time{color:white}
+#dateList26{max-height:230px;overflow:auto}
+#dateList26 button{max-width:100%;flex-wrap:wrap}
+@media(max-width:600px){#days26 .day26{flex-basis:145px}}
+
 /* Shared motion control */
 /* Motion picker. Shared by the two independently hosted clients. */
 #fxPanel23[hidden]{display:none!important}
