@@ -35,7 +35,7 @@
    nav.innerHTML=ticket?'<div class="tabs">'+tab('我的任务','list')+tab('审核动态','updates')+'</div><div class="account"><span class="handle">'+esc(user)+'</span>'+btn('退出','logout','','xbutton')+'</div>':''
    nav.querySelector('.active')?.setAttribute('aria-current','page')
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.8.1'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form)form.addEventListener('input',()=>{dirty=true})
@@ -134,7 +134,7 @@
      const title=esc(t.title),pct=currentProgress(t),track=(di(t.start)-min)*100/len,width=(di(t.end)+1-di(t.start))*100/len
      const cmd=pending?'查看':revise?'修改':t.last?.state==='approved'?'更新':'填报'
      return '<div class="grid item"><div class="axis"><button class="job" type="button" data-key="detail" data-ref="'+esc(t.job)+'">'+title+'</button><small>'+esc(t.start)+' 至 '+esc(t.end)+'</small></div>'+
-      '<div class="lane">'+marker+'<button type="button" class="strip '+(width<10?'short ':'')+(pending?'pending':revise?'revise':pct===100?'finished':'')+'" title="'+title+' · '+cmd+'" aria-label="'+title+'，'+cmd+'" tabindex="-1" data-key="detail" data-ref="'+esc(t.job)+'" style="left:'+track+'%;width:'+width+'%;--fill:'+pct+'%"><b>'+title+'</b></button></div>'+
+      '<div class="lane">'+marker+'<button type="button" class="strip '+(width<10?'short ':'')+(t.report?'confirmed ':'')+(pending?'pending':revise?'revise':pct===100?'finished':'')+'" title="'+title+' · '+cmd+'" aria-label="'+title+'，'+cmd+'" tabindex="-1" data-key="detail" data-ref="'+esc(t.job)+'" style="left:'+track+'%;width:'+width+'%;--fill:'+pct+'%"><b>'+title+'</b></button></div>'+
       '<div class="fact'+(t.report?' reported':'')+'">'+(t.report?'<strong>'+pct+'%</strong><span>'+esc(t.report.hours)+' h</span>':'<small>暂无实报</small>')+'</div>'+
       '<div class="act">'+(t.last?badge(t):'')+btn(cmd,'detail',t.job,pending?'quiet':'text-action')+'</div></div>'
    }).join('')||'<div class="empty">此状态下没有任务。'+btn('显示全部','all','','bare')+'</div>')+
