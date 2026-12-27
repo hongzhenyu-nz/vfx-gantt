@@ -584,3 +584,44 @@ html[data-motion23=no][data-fx23=bold] #fxPanel23 .fxTrack23 i{transition-durati
 html[data-motion23=no][data-fx23=normal] #fxPanel23 .fxTrack23 i{transition-duration:.36s!important}
 html[data-reduce20] :is(#rail,.sheet,.bar,#fxPanel23),html[data-reduce20] :is(#rail,.sheet,.bar,#fxPanel23) *{animation:none!important;transition:none!important;scale:1!important;translate:none!important}
 html[data-fx23=quiet] :is(#chartDrawer20,.studio-match,#releaseInfo17,#studioOptions,#studioExtras,#dock15,#grid .picked20){animation:none!important}
+
+/* Keep appearance controls separate from task actions on signed-in pages. */
+body[data-rail] .top #theme30{margin-inline-start:auto}
+body[data-rail] #rail:not([hidden]){display:flex;flex-direction:column}
+#rail .rail-title,#rail #menu{flex-shrink:0}
+#rail #fxSwitch23{
+ display:flex;gap:10px;justify-content:flex-start;align-items:center;margin:auto 10px 14px;
+ width:calc(100% - 20px);min-height:40px;padding:0 11px;flex:none;color:#cdd0d6;
+ font-size:13px;font-weight:550;background:none;border:0;border-radius:6px;box-shadow:none
+}
+#rail #fxSwitch23 span{display:block}
+#rail #fxSwitch23:is(:hover,[aria-expanded=true]){background:#ffffff12;color:#fff}
+#rail #fxSwitch23 svg{height:17px;width:17px}
+#rail #fxSwitch23[aria-expanded=true] svg{color:#ff8087}
+body[data-rail=narrow] #rail #fxSwitch23{padding:0;justify-content:center}
+body[data-rail=narrow] #rail #fxSwitch23 span{display:none}
+body[data-rail] #fxPanel23{top:auto;bottom:14px;right:auto;left:calc(var(--gutter) + 10px)}
+@media(max-width:760px){body[data-rail] #fxPanel23{left:10px}}
+html #fxPanel23 #fxTry23{background:#c32634;color:#fff}
+html #fxPanel23 #fxTry23:hover{background:#a01e2c}
+html #fxPanel23 .fxList23 [aria-pressed=true]{border-color:var(--line);box-shadow:inset 3px 0 var(--blue)}
+html #fxPanel23 .fxList23 [aria-pressed=true] i{color:white;background:#222223}
+html #fxPanel23 .fxTrack23 i{background:#ff5159}
+html .progress26{position:relative;height:6px}
+html .progress26::after,html .strip.confirmed .track25::before{
+ content:"";position:absolute;pointer-events:none;z-index:1;bottom:0;left:0;right:0;height:3px;
+ background:linear-gradient(90deg,transparent calc(100% - 1px),#fff9 0) 0 100%/10% 100% repeat-x
+}
+html .strip.confirmed .approved25{box-shadow:inset 0 1px #ffffff47}
+html .sheet .panel,html .sheet .schedule{box-shadow:var(--cut28),0 2px 6px #171a1d0b}
+html #work26 .item.picked26{background-image:linear-gradient(155deg,#d8e9ff16,transparent 48%)}
+html #work26[data-view26=cards] .item{position:relative;border-radius:6px;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,0 100%)}
+html #work26[data-view26=cards] .item::before{content:"";position:absolute;right:0;top:0;width:10px;height:10px;pointer-events:none;background:linear-gradient(45deg,transparent 43%,#98a3b0 46% 57%,transparent 58%)}
+@keyframes stop31{0%{opacity:0;transform:translateX(-45%)}42%{opacity:.97;transform:translateX(0)}100%{opacity:0;transform:translateX(10%)}}
+html:not([data-reduce20],[data-fx23=quiet]) #work26 .picked26 .strip::before{
+ content:"";position:absolute;pointer-events:none;top:0;left:12%;z-index:3;width:74%;height:2px;
+ background:linear-gradient(90deg,transparent,#ace6ff,#fff,#a4e5ff,transparent);filter:drop-shadow(0 0 4px #4cc6ff);
+ animation:stop31 .36s ease-out both;opacity:0
+}
+html[data-fx23=bold] #work26 .picked26 .strip::before{animation-duration:.58s}
+@media(prefers-reduced-motion:reduce){html #work26 .picked26 .strip::before{animation:none!important}}

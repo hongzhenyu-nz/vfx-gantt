@@ -58,6 +58,9 @@
  const tab=(name,key,short,path)=>'<button type="button" data-key="'+key+'" title="'+name+'" aria-label="'+name+'" data-short="'+short+'"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg><span>'+name+'</span></button>'
  function renderRail(){
    const small=mobile(),open=!!ticket&&small&&drawer
+   const fx=$('fxSwitch23'),top=$('theme30')
+   if(fx&&ticket&&fx.parentElement!==rail)rail.append(fx)
+   if(fx&&!ticket&&fx.parentElement===rail)top.before(fx)
    if(ticket)document.body.dataset.rail=small?(open?'open':'closed'):(compact?'narrow':'wide')
    else delete document.body.dataset.rail
    rail.hidden=!ticket||small&&!open;shade.hidden=!open;opener.hidden=!ticket||!small
@@ -80,10 +83,10 @@
  shade.onclick=closeDrawer
  nav.addEventListener('click',e=>{if(e.target.closest('[data-key]'))closeDrawer()})
  document.addEventListener('keydown',e=>{
-   if(!drawer)return
+   if(!drawer||$('fxPanel23')?.hidden===false)return
    if(e.key==='Escape'){e.preventDefault();closeDrawer()}
    if(e.key==='Tab'){
-     const last=nav.lastElementChild
+     const last=$('fxSwitch23')||nav.lastElementChild
      if(e.shiftKey&&document.activeElement===toggle){e.preventDefault();last.focus()}
      else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();toggle.focus()}
    }
@@ -155,7 +158,7 @@
    if(!ticket){selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed)
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.11.4'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.12.0'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){
