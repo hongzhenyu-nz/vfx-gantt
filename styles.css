@@ -680,8 +680,8 @@ body[data-view=detail] .sheet .main{padding-bottom:66px}
 @media(max-height:440px) and (max-width:1040px){body[data-view=detail]{--phone45:53dvh}#memberPane45{min-height:110px}}
 @media(max-width:760px){
  html body[data-rail=open] :is(#railShade,#rail){animation:none!important;transition:none!important}
- html body[data-rail=open] #railShade{background:rgba(13,15,19,.14);backdrop-filter:blur(3.5px)}
- html[data-night=yes] body[data-rail=open] #railShade{background:rgba(13,15,19,.21)}
+ html body[data-rail=open] #railShade{background:rgba(13,15,19,.105);backdrop-filter:blur(3.5px)}
+ html[data-night=yes] body[data-rail=open] #railShade{background:rgba(13,15,19,.16)}
  html:is([data-reduce20],[data-fx23=quiet]) #railShade{backdrop-filter:blur(1.5px)}
 }
 @media print{#focusShade28,#focusLink45{display:none}}
@@ -744,3 +744,81 @@ html[data-night=yes] #focusLink45{
  #focusLink45 .run47 i{background:Highlight;forced-color-adjust:none}
 }
 @media print{#focusLink45,#focusShade28{display:none!important}}
+
+/* The selection, preview and receipts stay in My Tasks. */
+#work26 .summary{order:0}
+#work26 .summary .batchLink49{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-left:auto;max-width:100%}
+#work26 .summary .batchLink49:empty{display:none}
+#work26 .batchLink49 button{min-height:34px;padding:5px 13px;border-radius:7px;font-weight:640;letter-spacing:0;font-size:13px}
+#work26 .batchLink49 .primary{background:var(--blue);color:var(--paper);border:1px solid var(--blue)}
+#work26 .batchLink49 button:before{display:none}
+#work26 .batchLink49 button:hover{filter:brightness(.94)}
+#work26 .batchLink49 .needLink49{color:var(--ink);border:1px solid var(--line);background:var(--paper)}
+#work26 .batchLink49 .needLink49[aria-pressed=true]{background:var(--soft);border-color:var(--blue);color:var(--blue)}
+#work26 .act .state49{background:none;color:var(--muted);padding:0;white-space:normal;font-size:12px;font-weight:560}
+#work26 .act .state49[data-state49=due]{color:var(--ink)}
+#work26 .act .state49[data-state49=late],.batch49 .batchWarn49,.batch49 [data-due49="0"]{color:#a24912}
+html[data-night=yes] #work26 .act .state49[data-state49=late],html[data-night=yes] .batch49 .batchWarn49,html[data-night=yes] .batch49 [data-due49="0"]{color:#ffb178}
+#work26 .item .act:has(.state49){gap:5px}
+#work26 .item .act:has(.state49) button{min-width:60px;padding:6px 9px}
+body[data-view=batch] .main{max-width:1380px;margin:auto}
+body[data-view=batch] .trail{margin:0 0 6px}
+body[data-view=batch] .heading{margin-bottom:12px}
+body[data-view=batch] .heading small{max-width:85ch}
+.batch49.panel{padding:0;overflow:visible;--batchPad:clamp(12px,1.6vw,24px);font-size:14px;font-variant-numeric:tabular-nums}
+.batch49 :is(button,input,textarea){min-width:0;max-width:100%;font-size:14px}
+.batch49 :is(input,textarea){background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 10px;margin:0;min-height:36px;font-variant-numeric:tabular-nums;line-height:20px}
+.batch49 textarea{resize:vertical;display:block;width:100%}
+.batch49 label{font-size:12px;line-height:1.45;display:grid;gap:4px;min-width:0;color:var(--muted);font-weight:500;margin:0}
+.batch49 label :is(input,textarea):focus{outline:2px solid var(--blue);outline-offset:1px}
+.batch49 label.batchName49,.batch49 label.all49{cursor:pointer;display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px;overflow-wrap:anywhere}
+.batch49 input[type=checkbox]{padding:0;width:17px;min-height:17px;height:17px;min-width:17px;accent-color:var(--blue);cursor:pointer}
+.batch49 :is(.batchTools49,.batchQuick49,.batchFoot49,.batchFoot49>div,.batchResult49){display:flex;gap:10px;align-items:center;flex-wrap:wrap;min-width:0}
+.batch49 :is(.batchTools49,.batchRow49,.batchCompare49,.batchResult49,.batchRoll49,.batchFoot49){padding:14px var(--batchPad)}
+.batch49 :is(.batchRow49,.batchCompare49,.batchResult49,.batchRoll49){border-top:1px solid var(--line);position:relative}
+.batch49 .batchQuick49{align-items:flex-end;margin-left:auto;gap:10px}
+.batch49 .batchQuick49 input{width:104px}
+.batch49 .batchQuick49 button{padding:7px 12px;min-height:36px}
+.batch49 .batchTools49>.bare{color:var(--muted);font-size:13px}
+.batch49 .batchRow49{display:grid;grid-template-columns:minmax(195px,1.8fr) minmax(110px,.92fr) minmax(74px,.62fr) minmax(84px,.74fr) minmax(122px,1.28fr);align-items:center;gap:7px 18px}
+.batch49 .batchRow49>label:first-child span{min-width:0}
+.batch49 .batchRow49>label:first-child small{margin-top:4px;line-height:1.45}
+.batch49 .batchRow49 small{font-size:12px;color:var(--muted)}
+.batch49 .batchBefore49 strong{font-size:13px;font-weight:570}
+.batch49 .batchRow49>label:not(.batchName49) input{width:100%}
+.batch49 .batchRow49[data-selected49=true]{background:color-mix(in srgb,var(--soft) 60%,var(--paper));box-shadow:inset 3px 0 var(--blue)}
+.batch49 .batchErr49{grid-column:1/-1;color:var(--blue)!important}
+.batch49 .batchCompare49{display:grid;grid-template-columns:1.35fr .72fr .83fr 1.1fr;align-items:center;gap:14px;overflow-wrap:anywhere}
+.batch49 .batchText49{white-space:pre-wrap;font-size:13px;overflow-wrap:anywhere}
+.batch49 .batchFoot49{position:sticky;z-index:2;bottom:0;justify-content:space-between;background:var(--paper);border-top:1px solid var(--line);border-radius:0 0 12px 12px;box-shadow:0 -8px 15px #16161705;font-size:13px;line-height:1.5;color:var(--muted);padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.batch49 .batchResult49{justify-content:space-between;overflow-wrap:anywhere}
+.batch49 .batchResult49 strong{color:var(--muted);font-size:13px;font-weight:600}
+.batch49 .batchResult49[data-state49=sent] strong{color:var(--good)}
+.batch49 .batchRoll49{background:var(--mist-head);border:0;border-radius:12px 12px 0 0;font-weight:600}
+html:not([data-reduce20],[data-fx23=quiet]) .batch49 .batchRow49{transition:background .18s,box-shadow .18s}
+@media(max-width:980px){
+ .batch49 .batchRow49{grid-template-columns:minmax(130px,1fr) minmax(108px,auto);gap:8px 12px}
+ .batch49 .batchNote49{grid-column:1/-1}
+ .batch49 .batchCompare49{grid-template-columns:1fr 1fr}
+ .batch49 .batchCompare49>span,.batch49 .batchText49{grid-column:1/-1}
+ .batch49 .batchBefore49{text-align:right}
+ .batch49 .batchRow49{grid-template-columns:1fr 1fr}
+}
+@media(max-width:760px){
+ #work26 .summary .batchLink49{order:-1;margin:0 0 2px;width:100%;justify-content:space-between;gap:4px}
+ #work26 .summary .batchLink49 button{font-size:12px;padding:4px 9px}
+ .batch49 .batchTools49{gap:4px 10px}
+ .batch49 .batchTools49 .batchQuick49{display:grid;grid-template-columns:minmax(68px,1fr) minmax(72px,1fr) auto;width:100%;gap:7px;padding-top:6px}
+ .batch49 .batchQuick49 label{min-width:0}
+ .batch49 .batchQuick49 label{font-size:11px}
+ .batch49 .batchQuick49 input{width:100%;padding-inline:6px}
+ .batch49 .batchQuick49 button{padding-inline:7px;font-size:12px}
+ .batch49 .batchRow49{gap:8px 10px}
+ .batch49 .batchRow49 .batchName49{grid-column:1/-1}
+ .batch49 .batchRow49 .batchBefore49{grid-column:1/-1;display:flex;align-items:center;text-align:left;gap:8px;flex-wrap:wrap}
+ .batch49 .batchFoot49{gap:7px;font-size:12px}
+ .batch49 .batchFoot49>div{gap:7px}
+ .batch49 .batchFoot49 button{font-size:13px;padding:7px 10px}
+ .batch49 .batchCompare49{font-size:13px}
+ .batch49 .batchTools49 .all49,.batch49 .batchTools49>.bare{font-size:12px}
+}

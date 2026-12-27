@@ -57,8 +57,8 @@
  const ease='cubic-bezier(.19,.78,.22,1)'
  const tier=()=>html.hasAttribute('data-reduce20')||html.dataset.fx23==='quiet'?'still':html.dataset.fx23==='bold'?'strong':'normal'
  const moving=()=>tier()!=='still'&&!doc.hidden
- const speed=out=>tier()==='strong'?(out?252:394):(out?174:264)
- const duration=(out,chain)=>Math.round((chain?(out?384:552):(out?288:418))*(tier()==='strong'?1:.66))
+ const speed=out=>tier()==='strong'?(out?204:338):(out?146:238)
+ const duration=(out,chain)=>Math.round((chain?(out?308:490):(out?225:355))*(tier()==='strong'?1:.66))
  const pieces=new Set()
  function animate(el,frames,ms,extra={}){
    if(!moving()||!el?.animate)return
@@ -78,6 +78,7 @@
  function follow(){after=performance.now()+620;request()}
  function clean(){
    stop()
+   release49()
    guard.hidden=true
    layer.remove();ink.remove();resize?.disconnect();watching=[]
    composite='';key='';current=null;lastSrc=null;lastTier=lastEdge='';chain=false
@@ -241,6 +242,7 @@
    el.setAttribute('data-closing45','')
    const job={el,done}
    closing=job
+    request()
    const onEnd=()=>{if(job===closing)finish()}
    job.timer=setTimeout(onEnd,duration(true,chain)+65)
    a.onfinish=onEnd
@@ -280,7 +282,7 @@
      let limit={...clip}
      if(thing.left)limit.l=Math.max(limit.l,thing.left)
      if(thing.node&&thing.scroll?.getBoundingClientRect)limit=crop(limit,frame(thing.scroll))
-     const q=crop(rect(r,4),limit)
+    const q=crop(rect(r,thing.onTrack47||thing.identity47?1:4),limit)
      if(!ok(q)||q.r-q.l<=6||q.b-q.t<=6)continue
      if(thing.identity47){
        q.r=Math.min(q.r,Math.ceil(r.right)+1)
@@ -295,14 +297,6 @@
        }
      }
    }
-   for(const n of c.keep||[]){
-     if(n?.isConnected){const q=rect(n.getBoundingClientRect());if(ok(q))holes.push(q)}
-   }
-   const f=c.focus
-   if(f&&f!==doc.body&&!el.contains(f)&&f.matches(':focus-visible')&&f.matches('input,select,button,textarea,a')){
-     const r=f.getBoundingClientRect()
-     if(r.width&&r.height)holes.push(rect(r,3))
-   }
    const tiles=holes.reduce(cut,[visible])
    const path=tiles.length?tiles.map(q=>'M'+q.l+' '+q.t+'H'+q.r+'V'+q.b+'H'+q.l+'Z').join(' ')+[holes[0],label,primary].filter(ok).map(q=>rounds(q,holes)).join(' '):''
    if(path&&path!==composite){
@@ -313,7 +307,7 @@
    else layer.remove()
    if(!ink.isConnected)doc.body.append(ink)
    const t=tier(),night=html.dataset.night==='yes',radius=t==='strong'?3.5:t==='normal'?2.6:1.5
-   const dark=night?(t==='strong'?.21:.16):(t==='strong'?.14:.105)
+   const dark=night?(t==='strong'?.16:.13):(t==='strong'?.105:.08)
    const look=[night,t].join('-')
    if(lastTier!==look){
      const veil={background:'rgba(13,15,19,'+dark+')',backdropFilter:'blur('+radius+'px)',webkitBackdropFilter:'blur('+radius+'px)'}
@@ -338,8 +332,149 @@
      for(const n of [inlet,subject,outlet])if(!n.hidden)animate(n,[{opacity:0},{opacity:1}],136)
    }
    current=el;key=c.key||'panel';lastEdge=edge;lastSrc=chosen
+   isolate49(c,p,visible,holes.slice(1))
    if(performance.now()<after&&!raf)raf=requestAnimationFrame(paint)
  }
+  // A real, transparent hit plane sits above the frost. Only the inspector is cut out.
+ // The selected task remains the real element so screen readers, charts and drafts survive.
+ const plane49=div()
+ plane49.id='focusHit49'
+ plane49.setAttribute('aria-hidden','true')
+ Object.assign(plane49.style,{position:'fixed',inset:'0',zIndex:652,pointerEvents:'auto',touchAction:'pinch-zoom',userSelect:'none',cursor:'default',background:'transparent',webkitTapHighlightColor:'transparent'})
+ let tap49=null,stance49=null,layout49='',lastPanel49=null
+ function release49(){
+   if(!stance49&&!plane49.isConnected)return
+   plane49.remove()
+   stance49?.release49?.()
+   html.removeAttribute('data-focus49')
+   stance49=lastPanel49=tap49=null;layout49=''
+ }
+ function isolate49(c,p,visible,boxes){
+   const el=c.panel
+   // Native modal dialogs own the top layer and their backdrop/cancel handler.
+   if(!c.dismiss49||el.tagName==='DIALOG'){release49();return}
+   if(lastPanel49!==el){
+     release49()
+     lastPanel49=el
+     html.setAttribute('data-focus49','')
+     c.begin49?.()
+   }
+   stance49=c
+   const path=cut([visible],p).map(q=>'M'+q.l+' '+q.t+'H'+q.r+'V'+q.b+'H'+q.l+'Z').join(' ')
+   const shape=closing?'all':path
+   if(shape!==layout49||!plane49.isConnected){
+     layout49=shape
+     plane49.style.clipPath=closing?'none':path?'path("'+path+'")':'inset(50%)'
+     if(!plane49.isConnected)doc.body.append(plane49)
+   }
+   c.mask49?.(boxes)
+ }
+ const valid49=()=>!!stance49&&current?.isConnected&&!current.hidden&&resolve()?.panel===current
+ function under49(x,y){
+   // Query the stack without moving the shield, synthesizing pointer events or activating
+   // nested buttons. Use the open shadow's own hit test when its host is encountered.
+   const at=scope=>{
+     if(scope?.elementsFromPoint)return scope.elementsFromPoint(x,y).find(n=>n!==plane49)
+     return scope?.elementFromPoint?.(x,y)
+   }
+   let node=at(doc)
+   for(let i=0;i<4&&node?.shadowRoot;i++){
+     const inside=at(node.shadowRoot)
+     if(!inside||inside===node||!node.shadowRoot.contains(inside))break
+     node=inside
+   }
+   return node===plane49?null:node
+ }
+ function slide49(x,y,dx,dy){
+   if(!valid49()||closing)return
+   const node=under49(x,y),els=new Set()
+   for(let n=node;n&&n!==doc.body&&n!==html;n=n.parentElement||n.getRootNode?.()?.host)els.add(n)
+   const view=stance49.view
+   if(view)els.add(view)
+   const canvas=doc.scrollingElement||html
+   els.add(canvas)
+   for(const el of els){
+     if(el===plane49||current.contains(el))continue
+     const style=getComputedStyle(el)
+     for(const axis of ['y','x']){
+       const hor=axis==='x',delta=hor?dx:dy
+       if(!delta||el!==canvas&&!/auto|scroll|overlay/.test(style[hor?'overflowX':'overflowY']||style.overflow))continue
+       const field=hor?'scrollLeft':'scrollTop'
+       const max=hor?el.scrollWidth-el.clientWidth:el.scrollHeight-el.clientHeight
+       if(max<=0)continue
+       const start=el[field],end=clamp(start+delta,0,max)
+       if(start===end)continue
+       el[field]=end
+       if(hor)dx=0;else dy=0
+     }
+     if(!dx&&!dy)break
+   }
+   request()
+ }
+ const block49=e=>{e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()}
+ plane49.addEventListener('wheel',e=>{
+   if(e.ctrlKey||e.metaKey)return
+   block49(e)
+   if(tap49)tap49.moved=true
+   const k=e.deltaMode===1?16:e.deltaMode===2?innerHeight*.85:1
+   const horizontal=e.shiftKey&&!e.deltaX
+   slide49(e.clientX,e.clientY,k*(horizontal?e.deltaY:e.deltaX),horizontal?0:k*e.deltaY)
+ },{passive:false})
+ plane49.addEventListener('pointerdown',e=>{
+   e.stopImmediatePropagation()
+   if(e.button!==0||e.isPrimary===false){if(tap49)tap49.moved=true;return}
+   tap49={x:e.clientX,y:e.clientY,l:e.clientX,t:e.clientY,id:e.pointerId,panel:current,key,moved:false}
+   try{plane49.setPointerCapture(e.pointerId)}catch{}
+ })
+ plane49.addEventListener('pointermove',e=>{
+   e.stopImmediatePropagation()
+   const a=tap49
+   if(!a||a.id!==e.pointerId||a.up)return
+   if(Math.hypot(e.clientX-a.x,e.clientY-a.y)>6)a.moved=true
+   if(a.moved&&e.pointerType!=='mouse')slide49(a.x,a.y,a.l-e.clientX,a.t-e.clientY)
+   a.l=e.clientX;a.t=e.clientY
+ })
+ plane49.addEventListener('pointerup',e=>{
+   e.stopImmediatePropagation()
+   if(tap49)tap49.up=true
+ })
+ plane49.addEventListener('pointercancel',e=>{if(tap49)tap49.moved=true})
+ for(const k of ['mousedown','mouseup','mousemove','dblclick','auxclick','contextmenu','dragstart'])plane49.addEventListener(k,block49)
+ function within49(n,x,y){
+   if(!n||n.hidden)return false
+   const r=n.getBoundingClientRect()
+   return x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom
+ }
+ plane49.addEventListener('click',e=>{
+   block49(e)
+   const a=tap49,x=e.clientX,y=e.clientY,c=stance49
+   tap49=null
+   if(!valid49()||e.button!==0||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return
+   if(a&&(a.moved||a.panel!==current||a.key!==key||Math.hypot(a.x-x,a.y-y)>6))return
+   if(within49(current,x,y))return
+   const seam=[inlet,outlet].some(n=>within49(n,x,y))
+   if(!seam&&c.switch49?.(under49(x,y)))return
+   if(!closing)c.dismiss49()
+ })
+ window.addEventListener('keydown',e=>{
+   if(!stance49||e.defaultPrevented||e.isComposing||!valid49())return
+   const path=e.composedPath(),t=path[0],inside=path.includes(current)
+   if(path.some(n=>n!==current&&n?.matches?.('dialog[open],[aria-modal=true],[popover]')))return
+   if(e.key==='Tab'){
+     const items=[...current.querySelectorAll('button,a[href],input,textarea,select,summary,[tabindex],[contenteditable=true]')].filter(n=>n.tabIndex>=0&&!n.matches(':disabled')&&!n.closest('[hidden],[inert]')&&n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden')
+     const i=items.indexOf(t)
+     if(i<0||e.shiftKey&&i===0||!e.shiftKey&&i===items.length-1){
+       block49(e)
+       ;(e.shiftKey?items.at(-1):items[0])?.focus()
+     }
+     return
+   }
+   if(e.key==='Escape'&&!e.repeat&&!closing&&!t?.matches?.('input,textarea,select,[contenteditable=true]')){
+     block49(e);stance49.dismiss49();return
+   }
+   if(!inside&&[' ','Enter','Delete','Backspace','F2','Escape','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Home','End','PageUp','PageDown'].includes(e.key))block49(e)
+ },true)
+
  function enter(el){
    if(closing?.el===el)cancelExit()
    else if(closing)finish()
@@ -431,7 +566,7 @@
  const layoutKey26='vfx.ui.memberLayout26'
  let layout26='manage',pickDay26='',pickJob26=''
  try{const saved=localStorage.getItem(layoutKey26);if(layouts26.some(([k])=>k===saved))layout26=saved}catch{}
- const routeName=k=>k==='updates'?'审核动态':'我的任务'
+ const routeName=k=>k==='batch'?'批量填报':k==='updates'?'审核动态':'我的任务'
  // Keep the navigation mounted during live list refreshes. Only changing
  // screens resets its desktop width. No menu preference leaves this tab.
  const rail=$('rail'),toggle=$('railToggle'),opener=$('menuOpen'),shade=$('railShade')
@@ -480,7 +615,7 @@
  if(narrowScreen)narrowScreen.addEventListener?.('change',resizeRail)
  else window.addEventListener('resize',resizeRail)
  function updateRail(name,changed){
-   if(changed||!ticket){compact=name==='list';drawer=false}
+   if(changed||!ticket){compact=name==='list'||name==='batch';drawer=false}
    if(!ticket){nav.replaceChildren();$('account').replaceChildren()}
    else{
      if(!nav.firstElementChild){
@@ -490,7 +625,7 @@
      }
      $('account').querySelector('.handle').textContent=user
      for(const button of nav.children){
-       const current=button.dataset.key===(name==='detail'?originPage:name)
+       const current=button.dataset.key===(name==='detail'?originPage:name==='batch'?'list':name)
        button.classList.toggle('active',current)
        if(current)button.setAttribute('aria-current','page')
        else button.removeAttribute('aria-current')
@@ -626,13 +761,298 @@
  window.addEventListener('resize',()=>{if(panel45)requestAnimationFrame(align45)})
  lens45?.attach(()=>{
    if(!ticket||page!=='detail'||!panel45||drawer||$('fxPanel23')?.hidden===false)return null
-   const keep=[]
-   const focus=document.activeElement
-   for(const area of [bar45,rail])if(area.contains(focus)&&focus.matches(':focus-visible')||area.matches(':hover'))keep.push(area)
-   return {panel:panel45,source:[origin45],key:chosen,view:scene45,top:bar45.getBoundingClientRect().bottom,keep,focus}
+   return {panel:panel45,source:[origin45],key:chosen,view:scene45,top:bar45.getBoundingClientRect().bottom,
+     dismiss49:()=>{if(!busy&&!goingBack)exitTo(originPage)},
+     switch49:hit=>{
+       if(!scene45?.contains(hit))return false
+       const pick='[data-key=detail],[data-open26]'
+       const el=hit.closest(pick)||hit.closest('.item,.updateGroup26 .panel')?.querySelector(pick)
+       if(!el||el.disabled||(el.dataset.ref||el.dataset.open26)===chosen)return false
+       if(!busy&&!goingBack)el.click()
+       return true
+     }}
  },[[$('rail'),{attributes:true,attributeFilter:['hidden']}],[document.body,{attributes:true,attributeFilter:['data-rail','data-view']}]])
- for(const el of [bar45,rail])for(const ev of ['pointerenter','pointerleave'])el.addEventListener(ev,()=>{if(panel45)lens45?.request()})
 
+
+ // This view only works from the member's authenticated job projection.
+ let batch49=null,lastDay49=''
+ const needs49=(t,today=day26())=>plan26(t)&&t.start<=today&&!t.report&&!['pending','approved','rejected'].includes(t.last?.state)
+ const editable49=(t,today=day26())=>plan26(t)&&t.start<=today&&t.last?.state!=='pending'&&
+   t.last?.state!=='rejected'&&(!t.report||t.report.progress<100)&&!(t.last?.state==='approved'&&!t.report)
+ const matches49=(t,k)=>!k||(k==='catch49'?needs49(t):stateName(t)===k)
+ const tag49=t=>needs49(t)?(t.end<day26()?'过期需补报':'需补报'):plan26(t)&&t.start>day26()?'未开始':t.report?'有实报':plan26(t)?'待填报':'待核对'
+ function batchLink49(rows){
+   const today=day26(),due=items.filter(t=>needs49(t,today)),n=rows.filter(t=>editable49(t,today)).length
+   const late=due.filter(t=>t.end<today).length
+   const filter=due.length||kind==='catch49'?'<button type="button" data-status26="catch49" aria-pressed="'+(kind==='catch49')+'" class="needLink49">需补报 '+due.length+(late?' · 过计划日 '+late:'')+'</button>':''
+   return '<div class="batchLink49">'+filter+(n?btn('批量填报','batch49','','primary'):'')+'</div>'
+ }
+ function enterBatch49(){
+   const today=day26(),rows=queue26().filter(t=>editable49(t,today))
+   if(!rows.length){list();toast('当前筛选没有可以批量填报的任务。');return}
+   const due=t=>needs49(t,today)?t.end<today?0:1:2
+   rows.sort((a,b)=>due(a)-due(b)||a.end.localeCompare(b.end))
+   batch49={epoch,user,y:scrollY,mode:'edit',message:'',waiting:false,stopped:false,
+     rows:rows.map((t,i)=>({i,t,selected:false,progress:'',hours:'',note:'',status:'',error:'',due:due(t)}))}
+   step=++serial;selection.clear()
+   try{history.pushState({personalStep:step},'',location.pathname)}catch{step=0}
+   paintBatch49()
+ }
+ function leaveBatch49(target='list'){
+    const sy=batch49?.y??0
+    batch49=null;step=0;goingBack=false;dirty=false
+    if(target==='updates')updates()
+    else{list();window.scrollTo(0,sy);v.querySelector('[data-key=batch49]')?.focus({preventScroll:true})}
+    void load(target,true).catch(err=>{if(ticket&&page===target)toast(err.message,true)})
+ }
+ function returnBatch49(target){
+    if(goingBack||!allowReturn())return
+    if(history.state?.personalStep===step&&step){
+       goingBack=target;history.back()
+    }else leaveBatch49(target)
+ }
+ const raw49=r=>!!(r.progress!==''||r.hours!==''||r.note)
+ const picked49=b=>b.rows.filter(r=>!r.status&&r.selected)
+ const active49=b=>b===batch49&&b.epoch===epoch&&ticket&&page==='batch'&&b.user===user
+ function value49(r){
+   ensure(r.progress!==''&&r.hours!=='','进度和累计工时都要填写，没投入可明确填 0。')
+   ensure(/^\d+$/.test(r.progress),'进度请填 0–100 的整数。')
+   ensure(/^(?:\d+|\d*\.\d{1,2})$/.test(r.hours),'累计工时请填非负数，最多两位小数。')
+   ensure(r.note.length<=1200&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(r.note),'请核对问题说明，不超过 1200 字。')
+   return {...stats({progress:Number(r.progress),hours:Number(r.hours)}),note:r.note.trim()}
+ }
+ function paintBatch49(){
+   const b=batch49
+   if(!b||!ticket||epoch!==b.epoch)return
+   const review=b.mode==='preview',finished=b.mode==='receipt',sending=b.mode==='sending'
+   const active=b.rows.filter(x=>!x.status),picked=picked49(b),gaps=active.filter(x=>x.due<2)
+   const rowHtml=r=>{
+      const t=r.t,title=esc(t.title),before=t.report?info(t.report):'暂无已批'
+      const reason=r.due===0?'过计划日 · 需补报':r.due===1?'需补报':'可更新'
+      const top='<span><b>'+title+'</b><small>'+esc(t.start)+' 至 '+esc(t.end)+'</small></span>'
+      if(!review&&!sending)return `<div class="batchRow49" data-idx49="${r.i}" data-selected49="${r.selected}">
+       <label class="batchName49"><input type="checkbox" aria-label="选择 ${title}" data-field49="selected" ${r.selected?'checked':''}>${top}</label>
+       <div class="batchBefore49"><strong data-due49="${r.due}">${reason}</strong><small>${before}</small></div>
+       <label><span>进度 %</span><input type="text" inputmode="numeric" data-field49="progress" aria-label="${title} 进度百分比" maxlength="3" autocomplete="off" placeholder="0–100" value="${esc(r.progress)}"></label>
+       <label><span>累计工时 h</span><input type="text" inputmode="decimal" data-field49="hours" aria-label="${title} 累计实际工时" maxlength="7" autocomplete="off" placeholder="小时" value="${esc(r.hours)}"></label>
+       <label class="batchNote49"><span>问题说明</span><textarea aria-label="${title} 问题说明" data-field49="note" rows="1" maxlength="1200" autocomplete="off" placeholder="选填">${esc(r.note)}</textarea></label>
+       <small class="batchErr49" role="alert" ${r.error?'':'hidden'}>${esc(r.error)}</small></div>`
+      const less=t.report&&(Number(r.progress)<t.report.progress||Number(r.hours)<t.report.hours)
+      return `<div class="batchCompare49" data-idx49="${r.i}">${top}
+       <div><small>上次已批</small>${before}</div>
+       <div><small>本次累计</small><b>${Number(r.progress)}%　${Number(r.hours)} h</b>${less?'<small class="batchWarn49">比已批值低，请确认</small>':Number(r.progress)===100?'<small>仍需验收</small>':''}</div>
+       <div class="batchText49">${esc(r.note.trim())||'—'}</div></div>`
+   }
+   const result=b.rows.filter(r=>r.status)
+   const receipt=result.map(r=>`<div class="batchResult49" data-state49="${r.status}">
+    <span>${r.t?esc(r.t.title):'此项已不可见'}${r.status==='sent'?'<small>'+esc(r.progress)+'%　'+esc(r.hours)+' h</small>':''}</span>
+    <strong>${esc(r.message)}</strong></div>`).join('')
+   const marks=finished?'<div class="batchRoll49" role="status">'+esc(b.message)+'</div>':''
+   const total=picked.reduce((n,r)=>n+(Number.isFinite(+r.hours)?Math.round(+r.hours*100):0),0)/100
+   const title=finished?'批量填报回执':sending?'正在逐段提交':review?'提交前核对':'批量填报'
+   const sub=finished?'负责人逐段审核，通过后更新进度和工时。':review||sending?'每段单独审核。工时按累计值替换，日期不变，进度 100% 仍需验收。':'填入内容即选中。请按每段累计工时填写，退回修改和调期请进单条详情。'
+   const toolbar=`<div class="batchTools49">
+    <label class="all49"><input type="checkbox" id="batchAll49">全选 ${active.length} 段</label>
+    ${gaps.length?'<button type="button" class="bare" data-key="chooseGaps49">只选需补报 '+gaps.length+' 段</button>':''}
+    <div class="batchQuick49">
+    <label><span>统一进度 %</span><input type="text" id="batchProgress49" maxlength="3" inputmode="numeric" placeholder="选填" autocomplete="off"></label>
+    <label><span>每段累计 h</span><input type="text" id="batchHours49" maxlength="7" inputmode="decimal" placeholder="选填" autocomplete="off"></label>
+    <button type="button" data-key="apply49">应用到已选</button></div></div>`
+   const buttons=finished?
+      (b.waiting?btn('重新核对回执','recheck49','','primary'):'')+
+      (!b.waiting&&active.length?btn('继续填写 '+active.length+' 段','edit49','','primary'):'')+btn('审核动态','updates')+btn('返回任务','list'):
+      sending?'<small id="progress49" aria-live="polite">正在核对最新授权…</small><button type="button" id="stop49">停止后续提交</button>':
+      review?btn('返回修改','edit49')+btn('确认提交 '+picked.length+' 段','commit49','','primary'):btn('核对已选','preview49','','primary')
+   const headline=!sending?'<div class="trail">'+btn('← 返回我的任务','list','','bare')+'</div>':''
+   const left=review?'已选 '+picked.length+' 段 · 所选累计工时 '+total+' h':''
+   show('batch',headline+lead(title,sub)+'<section class="panel batch49">'+marks+
+      (finished?receipt:(review||sending?'':toolbar)+'<div id="batchGrid49">'+(review||sending?picked:active).map(rowHtml).join('')+'</div>')+
+      '<div class="batchFoot49"><span id="count49" aria-live="polite">'+left+'</span><div>'+buttons+'</div></div></section>')
+   if(sending)$('stop49').onclick=()=>{b.stopped=true;$('stop49').disabled=true;$('stop49').textContent='等待当前回执…'}
+   if(!review&&!sending&&!finished){
+      const grid=$('batchGrid49')
+      grid.oninput=ev=>{
+        const t=ev.target,row=t.closest('[data-idx49]'),key=t.dataset.field49
+        if(!row||!key)return
+        const r=b.rows[+row.dataset.idx49]
+        if(key==='selected')r.selected=t.checked
+        else{r[key]=t.value;r.selected=true}
+        r.error='';row.querySelector('.batchErr49').hidden=true
+        summary49(b)
+      }
+      $('batchAll49').onchange=()=>{for(const r of active)r.selected=$('batchAll49').checked;summary49(b)}
+   }
+   summary49(b)
+   v.querySelector('h1')?.focus({preventScroll:true})
+ }
+ function summary49(b){
+    const chosen=picked49(b),n=chosen.length
+    dirty=b.rows.some(r=>(!r.status||r.status==='unknown')&&raw49(r))
+    if(b.mode!=='edit')return
+    const active=b.rows.filter(x=>!x.status)
+    const all=$('batchAll49')
+    all.checked=n===active.length
+    all.indeterminate=n>0&&n<active.length
+    const ready=chosen.filter(r=>{try{value49(r);return true}catch{return false}})
+    $('count49').textContent='已选 '+n+' 段 · 已填齐 '+ready.length+' 段'+(ready.length===n&&n?' · 累计 '+ready.reduce((a,r)=>a+Math.round(r.hours*100),0)/100+' h':'')
+    v.querySelector('[data-key=preview49]').disabled=!n
+    v.querySelector('[data-key=apply49]').disabled=!n
+    for(const el of v.querySelectorAll('[data-idx49]')){
+       const r=b.rows[Number(el.dataset.idx49)]
+       el.dataset.selected49=String(r.selected)
+       el.querySelector('[data-field49=selected]').checked=r.selected
+    }
+ }
+ function applyBatch49(){
+   const b=batch49,rows=picked49(b)
+   const p=$('batchProgress49').value.trim(),h=$('batchHours49').value.trim()
+   ensure(rows.length,'请先选择任务。')
+   ensure(p||h,'请填写统一进度或每段累计工时。')
+   value49({progress:p||'0',hours:h||'0',note:''})
+   if(rows.some(r=>(p&&r.progress!==''&&r.progress!==p)||(h&&r.hours!==''&&r.hours!==h))&&!confirm('所选任务已填有不同数值。确认替换本次填写的对应字段？'))return
+   for(const r of rows){
+     const el=v.querySelector('[data-idx49="'+r.i+'"]')
+     for(const [key,value] of [['progress',p],['hours',h]])if(value){r[key]=value;el.querySelector('[data-field49="'+key+'"]').value=value}
+     r.error='';el.querySelector('.batchErr49').hidden=true
+   }
+   $('batchProgress49').value='';$('batchHours49').value=''
+   summary49(b)
+ }
+ function previewBatch49(){
+    const b=batch49,rows=picked49(b)
+    ensure(rows.length,'请先选择任务。')
+    let first
+    for(const r of b.rows.filter(x=>!x.status)){
+       r.error=''
+       if(r.selected)try{value49(r)}catch(err){r.error=err.message}
+       const row=v.querySelector('[data-idx49="'+r.i+'"]'),label=row.querySelector('.batchErr49')
+       label.textContent=r.error;label.hidden=!r.error
+       if(r.error&&!first)first=row
+    }
+    if(first){first.querySelector('[data-field49=progress]').focus();first.scrollIntoView?.({block:'center'});return}
+    b.mode='preview';paintBatch49()
+ }
+
+ // A batch is a sequence of ordinary member submissions, never an approval.
+ // Require the same account, task, schedule revision and last receipt before each write.
+ const previous49=t=>JSON.stringify([t.job,t.title,t.revision,t.start,t.end,
+   t.report?.progress,t.report?.hours,t.last?.id,t.last?.state,t.last?.submitted,t.last?.decided,
+   t.last?.start,t.last?.end,t.last?.progress,t.last?.hours,t.last?.note])
+ function received49(r,current){
+   const l=current?.last
+   if(!r.t||!current||r.t.job!==current.job||!l||!['pending','approved','rejected'].includes(l.state))return false
+   if(l.id&&r.t.last?.id===l.id)return false
+   const z=value49(r)
+   return l.progress===z.progress&&l.hours===z.hours&&(l.note||'').trim()===z.note&&l.start===r.t.start&&l.end===r.t.end
+ }
+ function syncBatch49(b,z){
+    if(!active49(b))return false
+    if(z?.user&&z.user!==b.user){reset();throw Error('登录状态已变化，请重新登录。')}
+    ensure(z?.user===b.user&&Array.isArray(z.items)&&z.items.every(x=>x&&x.job)&&
+      new Set(z.items.map(x=>x.job)).size===z.items.length,'未取得完整的任务回执，请重新核对。')
+    adopt(z)
+    const map=new Map(items.map(t=>[t.job,t]))
+    for(const r of b.rows){
+       if(!r.t)continue
+       const current=map.get(r.t.job)
+       if(!current){
+          Object.assign(r,{t:null,progress:'',hours:'',note:'',selected:false,status:'hidden',message:'任务已移出，未确认结果'})
+          const old=v.querySelector('[data-idx49="'+r.i+'"]')
+          if(old)old.replaceChildren()
+          continue
+       }
+       if((r.status==='unknown'||r.status==='sent')&&received49(r,current)){
+          r.selected=false;r.status='sent'
+          r.message=({pending:'已提交 · 待审核',approved:'已通过',rejected:'已退回 · 请到详情修改'})[current.last.state]
+          continue
+       }
+       if(!['','unknown'].includes(r.status))continue
+       if(current.last?.state==='pending'){
+          r.status='conflict';r.message='已有待审核记录，已跳过'
+       }else if(!editable49(current)||previous49(current)!==previous49(r.t)){
+          r.status='conflict';r.message='任务或回执已变化，请从我的任务重新核对'
+       }else if(r.status==='unknown'){
+          r.status='';r.message='未查到新回执，可重新核对后提交'
+       }
+       if(r.status==='conflict'){r.selected=false;r.note='';r.progress='';r.hours='';r.t=current}
+    }
+    return true
+ }
+ async function commitBatch49(checkOnly=false){
+   const b=batch49
+   if(!b||!active49(b)||b.mode!==(checkOnly?'receipt':'preview'))return
+   const selected=picked49(b)
+   if(!checkOnly){
+      ensure(selected.length,'请先核对要提交的任务。')
+      selected.forEach(value49)
+   }
+   const epochAt=b.epoch
+   b.stopped=false;b.mode='sending';paintBatch49()
+   let extra='',sent=0
+   try{
+     if(Date.now()>=expires){reset();throw Error('登录时间已到，请重新登录。')}
+     if(!syncBatch49(b,await remote({op:'list',ticket})))return
+     if(!checkOnly){
+        for(const r of selected){
+           if(!active49(b)||b.stopped)break
+           if(r.status||!r.t)continue
+           if(Date.now()>=expires){reset();throw Error('登录时间已到，请重新登录。')}
+           const t=r.t
+           const current=items.find(x=>x.job===t.job)
+           if(!current||previous49(current)!==previous49(t)||!editable49(current)){
+             r.status='conflict';r.message='任务已变化，请重新核对';continue
+           }
+           const body={op:'submit',ticket,job:t.job,revision:t.revision,...value49(r),start:t.start,end:t.end}
+           $('progress49').textContent='正在提交 '+(++sent)+' / '+selected.length
+           r.status='unknown';r.message='尚未核实回执，请重新核对'
+           try{
+             const z=await remote(body)
+             if(!syncBatch49(b,z))return
+             if(!r.status)throw Error('未收到对应回执。')
+           }catch(err){
+             if(!active49(b))return
+             r.status='unknown';r.message='尚未核实回执，请重新核对'
+             try{
+               if(!syncBatch49(b,await remote({op:'list',ticket})))return
+             }catch{
+               if(!active49(b))return
+               extra='连接中断。先核对回执，已确认的分段不会重发。';break
+             }
+             if(!r.status){
+               extra='提交中断。未确认提交的内容已保留，请核对后继续。'
+               r.error=err.message;break
+             }
+           }
+        }
+     }
+     if(b.stopped)extra='已停止后续提交。'
+   }catch(err){
+      if(!active49(b)){if(epoch===epochAt+1&&!ticket)toast('登录已失效或访问已被收回，请重新登录。',true);return}
+      extra=err.message
+   }finally{
+     if(active49(b)){
+       const count=x=>b.rows.filter(r=>r.status===x).length
+       b.waiting=!!count('unknown')
+       b.mode='receipt'
+       b.message=['已核对提交 '+count('sent')+' 段',count('conflict')+count('hidden')?'已跳过或变更 '+(count('conflict')+count('hidden'))+' 段':'',
+         b.waiting?'待查回执 '+count('unknown')+' 段':'',picked49(b).length?'选中未提交 '+picked49(b).length+' 段':'',extra].filter(Boolean).join(' · ')
+       paintBatch49()
+     }else if(!ticket&&epoch===epochAt+1)toast('登录已失效或访问已被收回，请重新登录。',true)
+   }
+ }
+ const batchActions49={
+    batch49:enterBatch49,
+    chooseGaps49:()=>{for(const r of batch49.rows)if(!r.status)r.selected=r.due<2;summary49(batch49)},
+    apply49:applyBatch49,preview49:previewBatch49,edit49:()=>{if(batch49&&!batch49.waiting){batch49.mode='edit';paintBatch49()}},
+    commit49:()=>commitBatch49(),recheck49:()=>commitBatch49(true)
+ }
+ document.addEventListener('keydown',ev=>{
+   if(page==='batch'&&ev.key==='Escape'&&!ev.defaultPrevented&&!ev.isComposing&&!busy&&!drawer&&$('fxPanel23')?.hidden!==false){
+     ev.preventDefault()
+     if(batch49.mode==='preview')batchActions49.edit49()
+     else returnBatch49('list')
+   }
+ })
 
  function show(name,body){
    const changed=page!==name
@@ -640,10 +1060,10 @@
    page=name;toast();dirty=false
    if(name==='detail')mount45(body)
    else{remove45();v.innerHTML=body;window.scrollTo(0,0)}
-   if(!ticket){selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
+   if(!ticket){batch49=null;selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed&&name!=='detail'&&(!fromPane||name!==originPage))
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.19.1'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.20.0'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){
@@ -672,6 +1092,7 @@
    chosen='';step=0;goingBack=false
  }
  function exitTo(target){
+   if(page==='batch')return returnBatch49(target)
    if(page!=='detail')return load(target)
    if(goingBack||!allowReturn())return
    if(history.state?.personalStep===step&&step){
@@ -695,6 +1116,14 @@
      if(goingBack&&panel45?.hasAttribute('data-closing45')){goingBack=false;lens45?.enter(panel45)}
      return
    }
+   if(page==='batch'){
+     if(busy||!goingBack&&!allowReturn()){
+       try{history.pushState({personalStep:step},'',location.pathname)}catch{step=0}
+       return
+     }
+     leaveBatch49(goingBack||'list')
+     return
+   }
    if(page==='detail'){
      if(busy||!goingBack&&!allowReturn()){
        try{history.pushState({personalStep:step},'',location.pathname)}catch{step=0}
@@ -710,7 +1139,7 @@
      }else history.replaceState(null,'',location.pathname)
    }
  })
- window.addEventListener('beforeunload',e=>{if(dirty||busy&&page==='detail'){e.preventDefault();e.returnValue=''}})
+ window.addEventListener('beforeunload',e=>{if(dirty||busy&&(page==='detail'||page==='batch')){e.preventDefault();e.returnValue=''}})
  async function remote(body){
    const revision=epoch
    let res,obj
@@ -817,35 +1246,36 @@
    const today=day26()
    const offset=(Date.parse(today+'T00:00:00Z')-Date.parse(iso(min)+'T00:00:00Z'))/864e5
    const marker=offset>=0&&offset<len?'<i class="today" aria-hidden="true" style="left:'+((offset+.5)*100/len)+'%"></i>':''
-   const controls=[['','全部任务'],['todo','待填报'],['rejected','待修改'],['pending','待审核'],['approved','已通过'],['closed','上次已关闭']]
-   const filter=items.length>=5||kind?'<select id="kind" aria-label="筛选任务状态">'+controls.map(([id,name])=>'<option value="'+id+'" '+(kind===id?'selected':'')+'>'+name+' ('+(id?items.filter(t=>stateName(t)===id):items).length+')</option>').join('')+'</select>':'<b>任务 / 计划日期</b>'
+   const controls=[['','全部任务'],['catch49','需补报'],['todo','未填报'],['rejected','待修改'],['pending','待审核'],['approved','已通过'],['closed','上次已关闭']]
+   const filter=items.length>=5||kind?'<select id="kind" aria-label="筛选任务状态">'+controls.map(([id,name])=>'<option value="'+id+'" '+(kind===id?'selected':'')+'>'+name+' ('+(id?items.filter(t=>matches49(t,id)):items).length+')</option>').join('')+'</select>':'<b>任务 / 计划日期</b>'
    return '<section class="schedule" aria-label="我的甘特排期"><div class="grid axisRow"><div class="axis">'+filter+'</div><div class="scale">'+ticks+marker+'</div><div class="fact">已批进度 / 工时</div><div class="act">状态与填报</div></div>'+
    (rows.map((t,i)=>{
      const pending=stateName(t)==='pending',revise=stateName(t)==='rejected'
      const title=esc(t.title),pct=currentProgress(t),dated=plan26(t),track=dated?(di(t.start)-min)*100/len:0,width=dated?(di(t.end)+1-di(t.start))*100/len:0
-     const cmd=pending?'查看':revise?'修改':t.last?.state==='approved'?'更新':'填报'
+     const cmd=pending?'查看':revise?'修改':needs49(t)?'补报':t.report?'更新':'填报'
      return (receipt?.at===i?receipt.line:'')+'<div data-due26="'+(valid26(t.end)?t.end:'')+'" class="grid item'+(receipt?.job===t.job?' sent26':'')+(pickJob26===t.job?' picked26':'')+'"><div class="axis"><button class="job" type="button" data-key="detail" data-ref="'+esc(t.job)+'">'+title+'</button><small>'+(dated?t.start+' 至 '+t.end:'计划日期待核对')+'</small></div>'+
       (dated?'<div class="lane">'+marker+'<button type="button" class="strip '+(width<10?'short ':'')+(t.report?'confirmed ':'')+(pending?'pending':revise?'revise':pct===100?'finished':'')+'" title="'+title+' · '+cmd+'" aria-label="'+title+'，'+cmd+'" tabindex="-1" data-key="detail" data-ref="'+esc(t.job)+'" style="left:'+track+'%;width:'+width+'%;--fill:'+pct+'%"><i class="track25" aria-hidden="true">'+(pct?'<i class="approved25"></i>':'')+'<i class="shine25"></i></i><b>'+title+'</b></button></div>':'<div class="lane"></div>')+
       '<div class="fact'+(t.report?' reported':'')+'">'+(t.report?'<strong>'+pct+'%</strong><span>'+esc(t.report.hours)+' h</span>':'<small>'+(pending?'待审 · 暂无已批':'暂无实报')+'</small>')+'</div>'+
-      '<div class="act">'+(t.last?badge(t):'')+btn(cmd,'detail',t.job,pending?'quiet':'text-action')+'</div></div>'
+      '<div class="act">'+(needs49(t)&&!revise||!t.last?'<span class="tag state49" data-state49="'+(needs49(t)?t.end<today?'late':'due':'later')+'">'+tag49(t)+'</span>':badge(t))+btn(cmd,'detail',t.job,pending?'quiet':'text-action')+'</div></div>'
    }).join('')||'<div class="empty">'+(receipt?'已处理完当前筛选的任务。':'此状态下没有任务。')+btn('显示全部','all','','bare')+'</div>')+
    (receipt?.at===rows.length?receipt.line:'')+
    '<footer class="chart-foot"><span>条长为计划日期 · 底线为已批进度 · 100% 仍需验收</span>'+(marker?'<span><i></i>今天 '+esc(today.slice(5).replace('-','/'))+'</span>':'')+'</footer></section>'
  }
  function queue26(){
-   const rows=items.filter(t=>!kind||stateName(t)===kind)
+   const rows=items.filter(t=>matches49(t,kind))
    const rank=t=>({rejected:0,todo:1,pending:2,approved:3,closed:4})[stateName(t)]??5
    const due=(a,b)=>String(a.end||'9999').localeCompare(String(b.end||'9999'))
    if(sort26==='action')rows.sort((a,b)=>rank(a)-rank(b)||due(a,b))
-   if(sort26==='end')rows.sort(due)
+   if(sort26==='end'||kind==='catch49'&&sort26==='start')rows.sort(due)
    return rows
  }
  function list(receipt){
+   lastDay49=day26()
    const rows=queue26()
    const total=items.reduce((s,t)=>s+Math.round((t.report?.hours||0)*100),0)/100
-   const parts=[['rejected','待修改','#b74611'],['todo','待填报','#d28b41'],['pending','待审核','#70839a'],['approved','已通过','#639078'],['closed','已关闭','#a6a598']].map(([id,label,color])=>({id,label,color,n:items.filter(t=>stateName(t)===id).length})).filter(q=>q.n)
+   const parts=[['rejected','待修改','#b74611'],['todo','未填报','#d28b41'],['pending','待审核','#70839a'],['approved','已通过','#639078'],['closed','已关闭','#a6a598']].map(([id,label,color])=>({id,label,color,n:items.filter(t=>stateName(t)===id).length})).filter(q=>q.n)
    const distribution=parts.map(s=>'<i style="flex:'+s.n+';background:'+s.color+'"></i>').join('')
-   const metrics='<div class="summary"><span>共 <b>'+items.length+'</b> 项</span>'+(parts.length?'<div class="distribution26" aria-hidden="true">'+distribution+'</div>':'')+parts.map(s=>'<button type="button" data-status26="'+s.id+'" aria-pressed="'+(s.id===kind)+'" style="--tone:'+s.color+'">'+s.label+' '+s.n+'</button>').join('')+'<span>已批累计 <b>'+total+'</b> 小时</span></div>'
+   const metrics='<div class="summary"><span>共 <b>'+items.length+'</b> 项</span>'+(parts.length?'<div class="distribution26" aria-hidden="true">'+distribution+'</div>':'')+parts.map(s=>'<button type="button" data-status26="'+s.id+'" aria-pressed="'+(s.id===kind)+'" style="--tone:'+s.color+'">'+s.label+' '+s.n+'</button>').join('')+'<span>已批累计 <b>'+total+'</b> 小时</span>'+batchLink49(rows)+'</div>'
    const order=items.length>1?'<select id="sort26" aria-label="任务排序">'+[['start','按开始日'],['end','交付日优先'],['action','待修改优先']].map(([id,label])=>'<option value="'+id+'" '+(sort26===id?'selected':'')+'>'+label+'</option>').join('')+'</select>':''
    const modes='<div class="layouts26" role="group" aria-label="首页排版">'+layouts26.map(([id,n])=>'<button type="button" data-layout26="'+id+'" aria-pressed="'+(layout26===id)+'">'+n+'</button>').join('')+'</div>'
    show('list','<div class="row heading task-head"><h1>我的任务</h1>'+modes+order+btn('刷新','reload')+'</div><div id="work26" data-view26="'+layout26+'">'+metrics+'<section id="days26" aria-label="我的关键需求节点"></section>'+chart(rows,receipt)+'</div>')
@@ -890,9 +1320,9 @@
  }
  async function load(target=page,quiet=false){
    const z=await remote({op:'list',ticket})
-   if(quiet&&(busy||page!==target||!ticket||page==='detail'))return
+   if(quiet&&(busy||page!==target||!ticket||page==='detail'||page==='batch'))return
    const before=JSON.stringify(items);adopt(z)
-   if(quiet&&JSON.stringify(items)===before)return
+   if(quiet&&JSON.stringify(items)===before&&(target!=='list'||lastDay49===day26()))return
    const y=scrollY
    if(target==='updates')updates();else list()
    if(quiet)scrollTo(0,y)
@@ -958,7 +1388,7 @@
    const marker=v.querySelector('.receipt26,.sent26')||next?.closest('.panel')
    if(marker)drawVisual25(marker)
  }
- const actions={list:()=>exitTo('list'),updates:()=>exitTo('updates'),back:()=>exitTo(originPage),all:()=>{kind='';list()},reload:()=>load(),detail:openTask,activate:()=>signin(true),signin:()=>signin(),logout:()=>{if(!allowReturn())return;const token=ticket;reset();if(token)remote({op:'logout',ticket:token}).catch(()=>{})}}
+ const actions={...batchActions49,list:()=>exitTo('list'),updates:()=>exitTo('updates'),back:()=>exitTo(originPage),all:()=>{kind='';list()},reload:()=>load(),detail:openTask,activate:()=>signin(true),signin:()=>signin(),logout:()=>{if(!allowReturn())return;const token=ticket;reset();if(token)remote({op:'logout',ticket:token}).catch(()=>{})}}
  async function run(button,fn){
    if(busy)return
    busy=true;toast()
