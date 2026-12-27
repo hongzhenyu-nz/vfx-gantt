@@ -1,23 +1,31 @@
 'use strict';
 (function(){
-// One rendering surface for an inspector. It paints outlines, never copies the selected content.
+// Real DOM stays in place and keyboard accessible. Only the spaces between objects are frosted.
 ;(()=>{
  'use strict'
  const doc=document,html=doc.documentElement
  if(!doc.body||typeof requestAnimationFrame!=='function'||window.VfxLens45)return
- const node=(name,svg=false)=>svg?doc.createElementNS('http://www.w3.org/2000/svg',name):doc.createElement(name)
- const layer=node('div'),ink=node('svg',true),outline=node('rect',true),line=node('path',true),dot=node('circle',true),tick=node('path',true)
- const attrs=(el,values)=>{for(const [k,v] of Object.entries(values))if(el.getAttribute(k)!==String(v))el.setAttribute(k,v)}
- for(const [n,i] of [[layer,'focusShade28'],[ink,'focusLink45']]){
-   n.id=i;n.setAttribute('aria-hidden','true')
-   Object.assign(n.style,{position:'fixed',inset:'0',width:'100%',height:'100%',margin:'0',padding:'0',pointerEvents:'none',zIndex:i===layer.id?'650':'651'})
+ function div(cls){
+   const el=doc.createElement('div')
+   if(cls)el.className=cls
+   return el
  }
- attrs(ink,{focusable:'false',fill:'none',stroke:'currentColor','stroke-linecap':'round','stroke-linejoin':'round'})
- attrs(outline,{rx:5,'stroke-width':1.6})
- attrs(line,{pathLength:1,'stroke-dasharray':'1 1','stroke-width':1.6})
- attrs(dot,{r:2.9,fill:'currentColor',stroke:'none'})
- attrs(tick,{'stroke-width':3})
- ink.append(line,outline,dot,tick)
+ const layer=div(),ink=div()
+ for(const [el,id,z] of [[layer,'focusShade28',650],[ink,'focusLink45',651]]){
+   el.id=id;el.setAttribute('aria-hidden','true')
+   Object.assign(el.style,{position:'fixed',inset:'0',width:'100%',height:'100%',margin:'0',padding:'0',pointerEvents:'none',zIndex:z})
+ }
+ function part(name,span=false){
+   const el=div(span?'run47':'plate47')
+   el.dataset.glass47=name
+   if(span)el.append(doc.createElement('i'),doc.createElement('b'))
+   el.hidden=true
+   ink.append(el)
+   return el
+ }
+ const guard=div('guard47')
+ guard.hidden=true;ink.append(guard)
+ const face=part('identity'),subject=part('selection'),inlet=part('inlet',true),outlet=part('outlet',true)
  const rect=(r,p=0)=>({l:Math.floor(r.left)-p,t:Math.floor(r.top)-p,r:Math.ceil(r.right)+p,b:Math.ceil(r.bottom)+p})
  const crop=(a,b)=>({l:Math.max(a.l,b.l),r:Math.min(a.r,b.r),t:Math.max(a.t,b.t),b:Math.min(a.b,b.b)})
  const ok=x=>x&&x.r>x.l&&x.b>x.t
@@ -27,39 +35,58 @@
    return [{...a,b:q.t},{...a,t:q.b},{...q,l:a.l,r:q.l},{...q,l:q.r,r:a.r}].filter(ok)
  })
  const clamp=(x,l,r)=>Math.max(l,Math.min(r,x))
+ const frame=n=>{
+   const r=rect(n.getBoundingClientRect())
+   if(n.clientWidth&&n.offsetWidth>n.clientWidth+3)r.r-=n.offsetWidth-n.clientWidth
+   if(n.clientHeight&&n.offsetHeight>n.clientHeight+3)r.b-=n.offsetHeight-n.clientHeight
+   return r
+ }
+ // Restore the four rounded outside corners after subtracting disjoint rectangles.
+ // A shared corner stays clear when another visible object occupies its location.
+ function rounds(box,holes){
+   const {l,t,r,b}=box,d=Math.min(9,(r-l)/2,(b-t)/2)
+   if(d<2)return ''
+   let arcs=''
+   for(const [x,y,dx,dy] of [[l,t,d,d],[r,t,-d,d],[r,b,-d,-d],[l,b,d,-d]]){
+     const area={l:Math.min(x,x+dx),r:Math.max(x,x+dx),t:Math.min(y,y+dy),b:Math.max(y,y+dy)}
+     if(holes.some(q=>q!==box&&ok(crop(q,area))))continue
+     arcs+='M'+x+' '+y+'L'+(x+dx)+' '+y+'Q'+x+' '+y+' '+x+' '+(y+dy)+'Z'
+   }
+   return arcs
+ }
  const ease='cubic-bezier(.19,.78,.22,1)'
  const tier=()=>html.hasAttribute('data-reduce20')||html.dataset.fx23==='quiet'?'still':html.dataset.fx23==='bold'?'strong':'normal'
  const moving=()=>tier()!=='still'&&!doc.hidden
  const speed=out=>tier()==='strong'?(out?252:394):(out?174:264)
- const pieces=new Set(),connector=new Set()
- function animate(el,frames,ms,extra={},set=pieces){
+ const duration=(out,chain)=>Math.round((chain?(out?384:552):(out?288:418))*(tier()==='strong'?1:.66))
+ const pieces=new Set()
+ function animate(el,frames,ms,extra={}){
    if(!moving()||!el?.animate)return
    try{
      const a=el.animate(frames,{duration:ms,easing:ease,fill:'backwards',...extra})
      if(a){
-       set.add(a)
-       a.oncancel=()=>set.delete(a)
-       // An exit can finish before the shell. Its retained end frame must
-       // be cancelled before reusing the SVG on a later selection.
-       if(!['forwards','both'].includes(extra.fill))a.onfinish=()=>set.delete(a)
+       pieces.add(a)
+       a.oncancel=()=>pieces.delete(a)
+       if(extra.fill!=='forwards'&&extra.fill!=='both')a.onfinish=()=>pieces.delete(a)
      }
      return a
    }catch{}
  }
- function stop(set){for(const a of set)a.cancel();set.clear()}
- let resolve=()=>null,raf=0,composite='',current=null,key='',lastTier='',lastEdge='',lastSrc=null,watching=[],after=0,resize=null,closing=null
+ function stop(){for(const a of pieces)a.cancel();pieces.clear()}
+ let resolve=()=>null,raf=0,composite='',current=null,key='',lastTier='',lastEdge='',lastSrc=null,watching=[],after=0,resize=null,closing=null,chain=false
  function request(){if(!raf)raf=requestAnimationFrame(paint)}
- function follow(){after=performance.now()+440;request()}
+ function follow(){after=performance.now()+620;request()}
  function clean(){
-   stop(pieces);stop(connector)
+   stop()
+   guard.hidden=true
    layer.remove();ink.remove();resize?.disconnect();watching=[]
-   composite='';key='';current=null;lastSrc=null;lastTier=lastEdge=''
+   composite='';key='';current=null;lastSrc=null;lastTier=lastEdge='';chain=false
  }
  function cancelExit(){
    if(!closing)return
    const old=closing;closing=null
    clearTimeout(old.timer);old.el.removeAttribute('data-closing45')
-   stop(pieces);stop(connector)
+   stop()
    if(current===old.el)key=''
  }
  function finish(){
@@ -73,24 +100,124 @@
    if(c.edge)return c.edge
    return p.r-p.l>innerWidth*.68&&p.t>innerHeight*.16?'bottom':'right'
  }
- function slide(el,edge,out=false){
-   if(!el?.animate||!moving())return
-   const ms=speed(out),bottom=edge==='bottom',left=edge==='left',offset=tier()==='strong'?76:38
-   const off=bottom?'inset(48% 0% 0% 0%)':left?'inset(0% 57% 0% 0%)':'inset(0% 0% 0% 51%)'
-   const overlay=el.tagName==='DIALOG'||getComputedStyle(el).position==='fixed'
-   // A fixed sheet has text behind it. Keep its opaque surface throughout
-   // the slide so the two layers of text never shine through each other.
-   const drive=overlay?[{boxShadow:'none'},{boxShadow:getComputedStyle(el).boxShadow}]:[{opacity:.08,clipPath:off},{opacity:1,clipPath:'inset(0% 0% 0% 0%)'}]
-   const opt=out?{easing:'cubic-bezier(.4,0,.7,.25)',fill:'forwards'}:{}
-   // The final border box stays fixed. Only the clipped inner content travels.
-   const a=animate(el,out?drive.reverse():drive,ms,opt)
+ // Cache shape changes so scrolling doesn't restart a transition or rewrite every style.
+ function place(el,left,top,width,height,keepHidden=false){
+   const key=[left,top,width,height].join('/')
+   if(!keepHidden&&el.hidden)el.hidden=false
+   if(el.box47===key)return
+   el.box47=key
+   Object.assign(el.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'})
+ }
+ function plate(el,q){
+   if(!ok(q)){if(!el.hidden)el.hidden=true;return}
+   place(el,q.l,q.t,q.r-q.l,q.b-q.t)
+ }
+ // The two ends widen gently into the clear regions. Neighbouring or partially
+ // hidden objects get a single small shared seam instead of a backwards path.
+ function span(el,from,to,at,breadth,vertical=false){
+   const distance=to-from
+   const end=clamp(Math.round(breadth*.39),5,15)
+   const seam=distance<8
+   const overlap=seam?3:1
+   const start=seam?Math.round((from+to)/2)-overlap:from-overlap
+   const len=seam?Math.max(6,distance+overlap*2):distance+overlap*2
+   const thickness=end*2
+   const pos=seam?(from+to-len)*.5:start
+   if(vertical)place(el,at-end,pos,thickness,len)
+   else place(el,pos,at-end,len,thickness)
+   const spec=[len,thickness,vertical,seam].join('/')
+   if(spec===el.shape47)return
+   el.shape47=spec
+   el.dataset.axis=vertical?'y':'x'
+   el.toggleAttribute('data-seam',seam)
+   const shoulder=Math.min(len*.44,23),n=seam?1:Math.min(end*.48,shoulder*.43)
+   const xy=(a,b)=>vertical?b+' '+a:a+' '+b
+   const path=(d=0)=>'M'+xy(0,d)+'Q'+xy(shoulder*.22,n+d)+' '+xy(shoulder,n+d)+'L'+xy(len-shoulder,n+d)+'Q'+xy(len-shoulder*.22,n+d)+' '+xy(len,d)
+   const area=path()+'L'+xy(len,thickness)+'Q'+xy(len-shoulder*.22,thickness-n)+' '+xy(len-shoulder,thickness-n)+'L'+xy(shoulder,thickness-n)+'Q'+xy(shoulder*.22,thickness-n)+' '+xy(0,thickness)+'Z'
+   const lip=path()+'L'+xy(len,1.12)+'Q'+xy(len-shoulder*.22,n+1.12)+' '+xy(len-shoulder,n+1.12)+'L'+xy(shoulder,n+1.12)+'Q'+xy(shoulder*.22,n+1.12)+' '+xy(0,1.12)+'Z'
+   el.style.setProperty('--cut47','path("'+area+'")')
+   el.style.setProperty('--lip47','path("'+lip+'")')
+   el.style.setProperty('--join47',Math.min(20,len*.34)+'px')
+ }
+ function join(src,label,p,edge,mid){
+   plate(subject,src)
+   plate(face,label)
+   if(!src){inlet.hidden=outlet.hidden=true;return}
+   const cy=mid==null?(src.t+src.b)*.5:clamp(mid,src.t+1,src.b-1)
+   const cx=(src.l+src.r)*.5
+   if(label&&cy>=label.t&&cy<=label.b)span(inlet,label.r,src.l,cy,Math.min(src.b-src.t,2*(cy-label.t),2*(label.b-cy)))
+   else inlet.hidden=true
+   if(edge==='bottom'){
+     if(cx<p.l||cx>p.r){outlet.hidden=true;return}
+     span(outlet,src.b,p.t,cx,src.r-src.l,true)
+   }else{
+     if(cy<p.t||cy>p.b){outlet.hidden=true;return}
+     if(edge==='left')span(outlet,p.r,src.l,cy,src.b-src.t)
+     else span(outlet,src.r,p.l,cy,src.b-src.t)
+   }
+ }
+ // Open from the owner to the selection to the inspector. Exit travels back
+ // through the same sequence. The panel remains mounted until the last stage.
+ function play(el,edge,out,change=false,sampled=null){
+   const triple=chain,ms=duration(out,triple)
+   const bottom=edge==='bottom',left=edge==='left',overlay=el.tagName==='DIALOG'||getComputedStyle(el).position==='fixed'
+   const stages=triple
+     ?out?[[.66,1],[.43,.83],[.29,.64],[.07,.48],[0,.42]]
+         :[[0,.24],[.09,.41],[.26,.59],[.42,.76],[.54,1]]
+     :out?[[0,0],[0,0],[.54,1],[.2,.72],[0,.54]]
+         :[[0,0],[0,0],[0,.4],[.17,.68],[.34,1]]
+   const reverse='cubic-bezier(.36,0,.61,1)',reveal='cubic-bezier(.28,.12,.22,1)'
+   const range=(n,from,to,[a,b],easing)=>{
+     const extra={delay:Math.round(ms*a),easing:easing||(out?reverse:reveal)}
+     if(out)extra.fill='forwards'
+     if(out&&sampled?.has(n)){
+       const previous=sampled.get(n)
+       to=Object.fromEntries(Object.keys(to).map(k=>[k,previous[k]||to[k]]))
+       extra.fill='both'
+     }
+     return animate(n,out?[to,from]:[from,to],Math.round(ms*(b-a)),extra)
+   }
+   const full='inset(0% 0% 0% 0% round 4px)'
+   const wipe=(bottom,other)=>bottom?'inset(0% 0% 100% 0% round 4px)':other?'inset(0% 0% 0% 100% round 4px)':'inset(0% 100% 0% 0% round 4px)'
+   const onPlate=(n,idx)=>range(n,{opacity:0,translate:'0 2px'},{opacity:1,translate:'0 0'},stages[idx])
+   const onBand=(n,idx,v=false,rev=false)=>range(n,{opacity:.12,clipPath:wipe(v,rev)},{opacity:1,clipPath:full},stages[idx])
+   if(triple){onPlate(face,0);onBand(inlet,1)}
+   onPlate(subject,2)
+   onBand(outlet,3,bottom,left)
+   if(!change||out)range(layer,{opacity:0},{opacity:1},out?[.60,1]:[0,.32])
+   const stage=stages[4],offset=(tier()==='strong'?48:24)*(change?.4:1)
+   const blank={boxShadow:'none'},solid={boxShadow:getComputedStyle(el).boxShadow}
+   guard.hidden=overlay||change
+   if(!guard.hidden){
+     blank.opacity=.02
+     blank.clipPath=bottom?'inset(0% 0% 100% 0%)':left?'inset(0% 0% 0% 100%)':'inset(0% 100% 0% 0%)'
+     solid.opacity=1;solid.clipPath='inset(0% 0% 0% 0%)'
+     // Complement the sheet's wipe at the compositor. The reserved column stays
+     // under the same veil until the contents actually occupy that part of it.
+     const hidden=bottom?'inset(100% 0% 0% 0%)':left?'inset(0% 100% 0% 0%)':'inset(0% 0% 0% 100%)'
+     // Blur on the same node as the opacity animation. An extra translucent
+     // parent would isolate the backdrop and leave timeline text sharp.
+     guard.style.clipPath=hidden
+     const gate=range(guard,{clipPath:'inset(0% 0% 0% 0%)'},{clipPath:hidden},stage,out?reverse:ease)
+     range(guard,{opacity:0},{opacity:1},out?[.60,1]:[0,.32])
+     if(!gate)guard.hidden=true
+     else if(!out)gate.onfinish=()=>{if(pieces.delete(gate)&&!closing)guard.hidden=true}
+   }
+   if(out&&sampled?.has(el)){
+     const previous=sampled.get(el)
+     for(const k of Object.keys(solid))if(previous[k])solid[k]=previous[k]
+   }
+   // Fixed panels keep their opaque backing so foreground text never overlaps the list below.
    for(const child of el.children){
      if(child.hidden||child.tagName==='STYLE'||child.tagName==='DIALOG')continue
-     const move=[{translate:bottom?'0 '+offset+'px':(left?-offset:offset)+'px 0'},{translate:'0 0'}]
-     if(overlay){move[0].opacity=.07;move[1].opacity=1}
-     animate(child,out?move.reverse():move,ms,opt)
+     const from={translate:bottom?'0 '+offset+'px':(left?-offset:offset)+'px 0',opacity:0}
+     range(child,from,{translate:'0 0',opacity:1},stage,out?reverse:ease)
    }
-   return a
+   const frames=out?[{...solid,offset:0},{...blank,offset:stage[1]},{...blank,offset:1}]:
+     [{...blank,offset:0},{...blank,offset:stage[0]},{...solid,offset:1}]
+   // Keyframe offsets are real stage boundaries. Use local easing, not a time warp on the whole sequence.
+   frames[0].easing=out?reverse:'linear';frames[1].easing=out?'linear':ease
+   return animate(el,frames,ms,{easing:'linear',fill:out?'forwards':'backwards'})
  }
  function exit(el,done){
    if(!el||!el.isConnected||el.hidden||!el.animate||!moving())return false
@@ -101,52 +228,23 @@
      paint()
      if(current!==el)return false
    }
-   stop(pieces);stop(connector)
-   const a=slide(el,lastEdge,true)
-   if(!a)return false
+   const sampled=new Map()
+   for(const a of pieces){
+     const target=a.effect?.target
+     if(!target||a.playState!=='running')continue
+     const style=getComputedStyle(target)
+     sampled.set(target,{opacity:style.opacity,clipPath:style.clipPath,boxShadow:style.boxShadow,translate:style.translate})
+   }
+   stop()
+   const a=play(el,lastEdge,true,false,sampled)
+   if(!a){stop();return false}
    el.setAttribute('data-closing45','')
-   const ms=speed(true),opt={fill:'forwards',easing:'cubic-bezier(.36,0,.62,1)'}
-   animate(layer,[{opacity:1},{opacity:0}],ms,opt)
-   animate(line,[{strokeDashoffset:'0'},{strokeDashoffset:'1'}],ms*.86,opt)
-   animate(ink,[{opacity:1},{opacity:0}],ms,opt)
    const job={el,done}
    closing=job
    const onEnd=()=>{if(job===closing)finish()}
-   job.timer=setTimeout(onEnd,ms+60)
+   job.timer=setTimeout(onEnd,duration(true,chain)+65)
    a.onfinish=onEnd
    return true
- }
- function link(src,p,edge,pulse){
-   const bottom=edge==='bottom',left=edge==='left'
-   let x,y,X,Y,side
-   if(src){
-     const {l,r,t,b}=src
-     const cx=(l+r)/2,cy=(t+b)/2
-     const a=bottom?b:left?l:r
-     const z=bottom?p.t:left?p.r:p.l
-     const orth=bottom?cx:cy
-     const to=clamp(orth,(bottom?p.l:p.t)+13,(bottom?p.r:p.b)-13)
-     x=bottom?cx:a;y=bottom?a:cy;X=bottom?to:z;Y=bottom?z:to
-     const d=bottom?`M${x} ${y}V${(y+Y)/2}H${X}V${Y}`:`M${x} ${y}H${(x+X)/2}V${Y}H${X}`
-     attrs(outline,{x:l+1.5,y:t+1.5,width:Math.max(0,r-l-3),height:Math.max(0,b-t-3)})
-     attrs(line,{d});attrs(dot,{cx:x,cy:y})
-     side=bottom?X:Y
-   }else{
-     side=bottom?(p.l+p.r)/2:p.t+Math.min(46,(p.b-p.t)/2)
-     line.removeAttribute('d')
-   }
-   for(const n of [outline,line,dot])n.style.display=src?'':'none'
-   attrs(tick,{d:bottom?`M${side-12} ${p.t+1}h24`:`M${left?p.r-1:p.l+1} ${side-12}v24`})
-   if(pulse&&moving()&&!closing){
-     stop(connector)
-     const ms=speed(false)
-     if(src){
-       animate(line,[{strokeDashoffset:'1'},{strokeDashoffset:'0'}],ms*.9,{},connector)
-       animate(outline,[{opacity:.15,strokeWidth:1},{opacity:1,strokeWidth:2.8,stroke:'#36bce0',offset:.42},{opacity:1,strokeWidth:1.6}],ms,{},connector)
-       animate(dot,[{opacity:0},{opacity:1}],ms*.44,{},connector)
-     }
-     animate(tick,[{opacity:0},{opacity:1,strokeWidth:4,offset:.62},{opacity:1,strokeWidth:3}],ms*.64,{delay:ms*.36},connector)
-   }
  }
  function paint(){
    raf=0
@@ -162,15 +260,17 @@
    const p=crop(rect(el.getBoundingClientRect()),visible)
    if(!ok(p)){if(closing)finish();clean();return}
    const edge=direction(c,p),holes=[rect(el.getBoundingClientRect(),2)]
+   const opening=holes[0]
+   place(guard,opening.l,opening.t,opening.r-opening.l,opening.b-opening.t,true)
    const outside={...visible}
    if(edge==='bottom')outside.b=p.t
    else if(edge==='left')outside.l=p.r
    else outside.r=p.l
    const nodes=[el],srcs=c.source||[]
-   const clip=c.view?crop(rect(c.view.getBoundingClientRect()),outside):outside
+   const clip=c.view?crop(frame(c.view),outside):outside
    if(c.view)nodes.push(c.view)
    if(c.top)clip.t=Math.max(clip.t,c.top)
-   let primary=null,chosen=null
+   let primary=null,chosen=null,label=null,mid=null
    for(const thing of srcs){
      const n=thing?.node||thing
      if(!n?.isConnected)continue
@@ -179,11 +279,21 @@
      if(!r.width||!r.height)continue
      let limit={...clip}
      if(thing.left)limit.l=Math.max(limit.l,thing.left)
-     if(thing.node&&thing.scroll?.getBoundingClientRect)limit=crop(limit,rect(thing.scroll.getBoundingClientRect(),1))
+     if(thing.node&&thing.scroll?.getBoundingClientRect)limit=crop(limit,frame(thing.scroll))
      const q=crop(rect(r,4),limit)
      if(!ok(q)||q.r-q.l<=6||q.b-q.t<=6)continue
+     if(thing.identity47){
+       q.r=Math.min(q.r,Math.ceil(r.right)+1)
+       label=q
+     }
      holes.push(q)
-     if(!chosen&&thing.anchor!==false){primary=q;chosen=n}
+     if(!chosen&&thing.anchor!==false){
+       const shown=crop(rect(r),limit)
+       if(ok(shown)&&shown.r-shown.l>=3&&shown.b-shown.t>=3){
+         primary=q;chosen=n
+         if(thing.onTrack47)mid=(r.top+r.bottom)*.5
+       }
+     }
    }
    for(const n of c.keep||[]){
      if(n?.isConnected){const q=rect(n.getBoundingClientRect());if(ok(q))holes.push(q)}
@@ -193,7 +303,8 @@
      const r=f.getBoundingClientRect()
      if(r.width&&r.height)holes.push(rect(r,3))
    }
-   const path=holes.reduce(cut,[visible]).map(q=>'M'+q.l+' '+q.t+'H'+q.r+'V'+q.b+'H'+q.l+'Z').join(' ')
+   const tiles=holes.reduce(cut,[visible])
+   const path=tiles.length?tiles.map(q=>'M'+q.l+' '+q.t+'H'+q.r+'V'+q.b+'H'+q.l+'Z').join(' ')+[holes[0],label,primary].filter(ok).map(q=>rounds(q,holes)).join(' '):''
    if(path&&path!==composite){
      composite=path
      layer.style.clipPath='path("'+path+'")'
@@ -205,9 +316,9 @@
    const dark=night?(t==='strong'?.21:.16):(t==='strong'?.14:.105)
    const look=[night,t].join('-')
    if(lastTier!==look){
-     Object.assign(layer.style,{background:'rgba(13,15,19,'+dark+')',backdropFilter:'blur('+radius+'px)',webkitBackdropFilter:'blur('+radius+'px)'})
-     ink.style.color=night?'#ff636b':'#c32634'
-     if(!moving()){stop(pieces);stop(connector)}
+     const veil={background:'rgba(13,15,19,'+dark+')',backdropFilter:'blur('+radius+'px)',webkitBackdropFilter:'blur('+radius+'px)'}
+     Object.assign(layer.style,veil);Object.assign(guard.style,veil)
+     if(!moving()){stop();guard.hidden=true}
      lastTier=look
    }
    if(resize&&(nodes.length!==watching.length||nodes.some((n,i)=>n!==watching[i]))){
@@ -215,14 +326,17 @@
      watching=nodes
    }
    const fresh=current!==el||key===''||edge!==lastEdge
-   const pulse=fresh||key!==(c.key||'panel')||lastSrc!==chosen
-   if(!closing&&fresh){
-     stop(pieces)
-     slide(el,edge)
-     if(!current)animate(layer,[{opacity:0},{opacity:1}],speed(false))
-     after=performance.now()+470
+   const changed=!fresh&&key!==(c.key||'panel')
+   const appeared=!fresh&&!changed&&!lastSrc&&chosen
+   chain=!!(label&&primary)
+   join(primary,label,p,edge,mid)
+   if(!closing&&(fresh||changed)){
+     stop()
+     if(moving())play(el,edge,false,changed)
+     after=performance.now()+620
+   }else if(!closing&&appeared&&moving()&&!pieces.size){
+     for(const n of [inlet,subject,outlet])if(!n.hidden)animate(n,[{opacity:0},{opacity:1}],136)
    }
-   link(primary,p,edge,pulse)
    current=el;key=c.key||'panel';lastEdge=edge;lastSrc=chosen
    if(performance.now()<after&&!raf)raf=requestAnimationFrame(paint)
  }
@@ -529,7 +643,7 @@
    if(!ticket){selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed&&name!=='detail'&&(!fromPane||name!==originPage))
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.18.0'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.19.0'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){

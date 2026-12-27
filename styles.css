@@ -637,6 +637,9 @@ body[data-view=detail] #rail #menu button{filter:none}
 #source45 .source45{position:relative;background:var(--paper);border-color:var(--line)}
 html #source45 #work26 .item.source45{box-shadow:none!important;background:var(--paper)}
 html #source45 #work26 .source45 .strip:not(:focus-visible){outline:none!important}
+html #source45 #work26 .item.source45 .job{color:var(--ink)}
+html #source45 #work26 .source45 .strip::before{animation:none!important}
+html body #memberPane45 .heading h1,html body #memberPane45 .plan{border-left-color:var(--line);box-shadow:none}
 html[data-night=yes] :is(#memberPane45,#source45) .notice.note{color:#ffb5b7}
 html[data-night=yes] #memberPane45 #effort26{color:#efb6b5}
 html[data-night=yes] #memberPane45 .plan{border-color:var(--line)}
@@ -682,3 +685,62 @@ body[data-view=detail] .sheet .main{padding-bottom:66px}
  html:is([data-reduce20],[data-fx23=quiet]) #railShade{backdrop-filter:blur(1.5px)}
 }
 @media print{#focusShade28,#focusLink45{display:none}}
+
+/* A transparent selection surface. Only the gaps sample a blurred backdrop. */
+#focusLink45{
+ --shine47:rgba(255,255,255,.95);--edge47:rgba(255,255,255,.62);
+ --lift47:rgba(38,54,76,.18);--soft47:rgba(54,70,92,.09);
+ --frost47:rgba(239,248,255,.62);--body47:rgba(222,235,246,.45);
+ --base47:rgba(201,219,236,.60);--tint47:rgba(243,249,255,.075);
+ --tone47:rgba(235,247,255,.62);--floor47:rgba(92,114,135,.18);
+ overflow:hidden;isolation:auto;line-height:0;user-select:none;pointer-events:none!important
+}
+html[data-night=yes] #focusLink45{
+ --shine47:rgba(235,246,255,.65);--edge47:rgba(214,237,255,.26);
+ --lift47:rgba(5,10,15,.32);--soft47:rgba(4,10,18,.20);
+ --frost47:rgba(218,233,246,.28);--body47:rgba(183,210,230,.17);
+ --base47:rgba(119,143,167,.30);--tint47:rgba(224,239,251,.072);
+ --tone47:rgba(222,239,255,.35);--floor47:rgba(164,188,207,.24)
+}
+#focusLink45 *,#focusShade28{pointer-events:none!important;user-select:none}
+#focusLink45>*{display:block;position:absolute;box-sizing:border-box;margin:0;padding:0}
+#focusLink45 [hidden]{display:none!important}
+#focusLink45 .guard47{overflow:hidden;border-radius:9px}
+#focusLink45 .plate47{
+ border-radius:9px;background:linear-gradient(162deg,var(--tint47),transparent 44%);
+ box-shadow:inset 0 1px 0 var(--shine47),inset 1px 0 0 var(--edge47),inset -1px 0 0 var(--edge47),
+ inset 0 -1px 0 var(--floor47),0 1px 2px var(--soft47),0 4px 13px var(--lift47);
+}
+#focusLink45 .plate47::after{
+ content:"";position:absolute;inset:0;border-radius:inherit;
+ background:linear-gradient(104deg,var(--edge47),transparent 36%,transparent 84%,var(--edge47));
+ padding:2px;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+}
+@supports not (mask-composite:exclude){#focusLink45 .plate47::after{display:none}}
+#focusLink45 .run47{--axis47:to bottom;--beam47:to right;--join47:11px}
+#focusLink45 .run47[data-axis=y]{--axis47:to right;--beam47:to bottom}
+#focusLink45 .run47 i,#focusLink45 .run47 b,#focusLink45 .run47::before{
+ position:absolute;display:block;inset:0;margin:0;clip-path:var(--cut47);content:"";
+}
+#focusLink45 .run47::before{
+ background:linear-gradient(var(--axis47),transparent 0%,var(--soft47) 68%,var(--lift47));transform:translateY(2px)
+}
+#focusLink45 .run47[data-axis=y]::before{transform:translateX(1px)}
+#focusLink45 .run47 i{
+ background:linear-gradient(var(--beam47),var(--frost47),transparent var(--join47),transparent calc(100% - var(--join47)),var(--frost47)),
+ linear-gradient(var(--axis47),var(--frost47) 6%,var(--body47) 46%,var(--base47) 88%,var(--edge47));
+ -webkit-backdrop-filter:blur(7px) saturate(1.08);backdrop-filter:blur(7px) saturate(1.08)
+}
+#focusLink45 .run47 b{
+ background:linear-gradient(var(--beam47),var(--edge47),var(--shine47) 24%,var(--edge47) 86%,var(--shine47));
+ clip-path:var(--lip47)
+}
+#focusLink45 .run47[data-seam] i{background:linear-gradient(var(--axis47),transparent,var(--frost47) 22%,var(--body47) 75%,transparent)}
+#focusLink45 .run47[data-seam]::before{display:none}
+#focusLink45 .run47[data-seam] b{opacity:.58}
+@media(forced-colors:active){
+ #focusLink45 .plate47{outline:1px solid Highlight;outline-offset:-1px}
+ #focusLink45 .run47 i{background:Highlight;forced-color-adjust:none}
+}
+@media print{#focusLink45,#focusShade28{display:none!important}}
