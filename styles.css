@@ -625,3 +625,60 @@ html:not([data-reduce20],[data-fx23=quiet]) #work26 .picked26 .strip::before{
 }
 html[data-fx23=bold] #work26 .picked26 .strip::before{animation-duration:.58s}
 @media(prefers-reduced-motion:reduce){html #work26 .picked26 .strip::before{animation:none!important}}
+
+/* Matched to the main workspace. The selected task remains in its own schedule. */
+#focusShade28,#focusLink45,#focusLink45 *{pointer-events:none!important;user-select:none}
+#memberPane45{position:fixed;inset:70px 12px 12px auto;z-index:6;width:var(--pane45);max-width:100vw;background:var(--paper);color:var(--ink);overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding-block:64px 24px;border:1px solid var(--line);border-radius:12px;box-shadow:0 5px 22px #10121712;overflow-anchor:none}
+body[data-view=detail]{--pane45:clamp(368px,34vw,520px);overflow-anchor:none}
+body[data-view=detail] .sheet{margin-right:calc(12px + var(--pane45));background:var(--bg)}
+body[data-view=detail] .sheet .main{max-width:1460px}
+body[data-view=detail] #rail #menu button{filter:none}
+#source45{min-width:0}
+#source45 .source45{position:relative;background:var(--paper);border-color:var(--line)}
+html #source45 #work26 .item.source45{box-shadow:none!important;background:var(--paper)}
+html #source45 #work26 .source45 .strip:not(:focus-visible){outline:none!important}
+html[data-night=yes] :is(#memberPane45,#source45) .notice.note{color:#ffb5b7}
+html[data-night=yes] #memberPane45 #effort26{color:#efb6b5}
+html[data-night=yes] #memberPane45 .plan{border-color:var(--line)}
+html:is([data-reduce20],[data-fx23=quiet]) #memberPane45 *{animation:none!important;transition:none!important}
+#source45 [inert]{pointer-events:none}
+#source45 .item{scroll-margin-block:14px}
+body[data-view=detail] #memberPane45 #content>.panel{margin:0;padding:0 19px 20px;box-shadow:none;border:0;animation:none}
+#memberPane45 .trail{position:sticky;top:0;z-index:4;border-bottom:1px solid var(--line);background:var(--paper);margin:0;padding:9px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#memberPane45 .trail span{font-size:13px;font-weight:600;color:var(--muted)}
+#memberPane45 .trail button{font-size:13px;min-height:32px}
+html body[data-view=detail] #memberPane45 #content>.panel{animation:none!important}
+#memberPane45 .heading{padding:14px 19px;margin:0;display:block}
+#memberPane45 .heading p:empty{display:none}
+#memberPane45 #content h1{font-size:19px;line-height:1.42;overflow-wrap:anywhere;font-weight:660;outline:none;margin:0}
+#memberPane45 .entry{white-space:normal;overflow-wrap:anywhere}
+#memberPane45 .plan{padding:12px 14px;background:var(--bg);gap:8px;flex-wrap:wrap;line-height:1.65;font-size:13px}
+#memberPane45 #report .pair{gap:13px}
+#memberPane45 #report label{font-size:13px;min-width:0}
+#memberPane45 #report input,#memberPane45 #report textarea{min-width:0;padding:9px 10px;width:100%}
+#memberPane45 #report textarea{min-height:84px}
+#memberPane45 #report .tools.right{position:sticky;bottom:0;padding-block:12px;margin:0;background:var(--paper)}
+#memberPane45 .tools.right button{width:100%}
+#memberPane45 #notice:not(:empty){padding:10px 16px;margin:8px 12px;position:sticky;top:0;z-index:6;overflow-wrap:anywhere}
+#memberPane45[data-closing45]{pointer-events:none}
+#memberPane45 #notice:not(:empty)+#content .trail{top:auto}
+body[data-view=detail] .sheet .main{padding-bottom:66px}
+@media(max-width:1040px){
+ body[data-view=detail] .sheet{margin-right:0}
+ body[data-view=detail]{--phone45:min(62dvh,calc(100dvh - 212px))}
+ body[data-view=detail] .sheet .main{padding-bottom:calc(var(--phone45) + 24px)}
+ #memberPane45{inset:auto 0 0;width:auto;height:var(--phone45);min-height:160px;border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -7px 24px #10121712}
+ #memberPane45 .heading{padding-block:12px}
+ #memberPane45 #report .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ #memberPane45 .trail{padding-block:5px}
+ #memberPane45 #content h1{font-size:17px}
+}
+@media(max-width:360px){#memberPane45 #report details .pair{grid-template-columns:1fr}}
+@media(max-height:440px) and (max-width:1040px){body[data-view=detail]{--phone45:53dvh}#memberPane45{min-height:110px}}
+@media(max-width:760px){
+ html body[data-rail=open] :is(#railShade,#rail){animation:none!important;transition:none!important}
+ html body[data-rail=open] #railShade{background:rgba(13,15,19,.14);backdrop-filter:blur(3.5px)}
+ html[data-night=yes] body[data-rail=open] #railShade{background:rgba(13,15,19,.21)}
+ html:is([data-reduce20],[data-fx23=quiet]) #railShade{backdrop-filter:blur(1.5px)}
+}
+@media print{#focusShade28,#focusLink45{display:none}}

@@ -1,5 +1,274 @@
 'use strict';
 (function(){
+// One rendering surface for an inspector. It paints outlines, never copies the selected content.
+;(()=>{
+ 'use strict'
+ const doc=document,html=doc.documentElement
+ if(!doc.body||typeof requestAnimationFrame!=='function'||window.VfxLens45)return
+ const node=(name,svg=false)=>svg?doc.createElementNS('http://www.w3.org/2000/svg',name):doc.createElement(name)
+ const layer=node('div'),ink=node('svg',true),outline=node('rect',true),line=node('path',true),dot=node('circle',true),tick=node('path',true)
+ const attrs=(el,values)=>{for(const [k,v] of Object.entries(values))if(el.getAttribute(k)!==String(v))el.setAttribute(k,v)}
+ for(const [n,i] of [[layer,'focusShade28'],[ink,'focusLink45']]){
+   n.id=i;n.setAttribute('aria-hidden','true')
+   Object.assign(n.style,{position:'fixed',inset:'0',width:'100%',height:'100%',margin:'0',padding:'0',pointerEvents:'none',zIndex:i===layer.id?'650':'651'})
+ }
+ attrs(ink,{focusable:'false',fill:'none',stroke:'currentColor','stroke-linecap':'round','stroke-linejoin':'round'})
+ attrs(outline,{rx:5,'stroke-width':1.6})
+ attrs(line,{pathLength:1,'stroke-dasharray':'1 1','stroke-width':1.6})
+ attrs(dot,{r:2.9,fill:'currentColor',stroke:'none'})
+ attrs(tick,{'stroke-width':3})
+ ink.append(line,outline,dot,tick)
+ const rect=(r,p=0)=>({l:Math.floor(r.left)-p,t:Math.floor(r.top)-p,r:Math.ceil(r.right)+p,b:Math.ceil(r.bottom)+p})
+ const crop=(a,b)=>({l:Math.max(a.l,b.l),r:Math.min(a.r,b.r),t:Math.max(a.t,b.t),b:Math.min(a.b,b.b)})
+ const ok=x=>x&&x.r>x.l&&x.b>x.t
+ const cut=(tiles,h)=>tiles.flatMap(a=>{
+   const q=crop(a,h)
+   if(!ok(q))return [a]
+   return [{...a,b:q.t},{...a,t:q.b},{...q,l:a.l,r:q.l},{...q,l:q.r,r:a.r}].filter(ok)
+ })
+ const clamp=(x,l,r)=>Math.max(l,Math.min(r,x))
+ const ease='cubic-bezier(.19,.78,.22,1)'
+ const tier=()=>html.hasAttribute('data-reduce20')||html.dataset.fx23==='quiet'?'still':html.dataset.fx23==='bold'?'strong':'normal'
+ const moving=()=>tier()!=='still'&&!doc.hidden
+ const speed=out=>tier()==='strong'?(out?252:394):(out?174:264)
+ const pieces=new Set(),connector=new Set()
+ function animate(el,frames,ms,extra={},set=pieces){
+   if(!moving()||!el?.animate)return
+   try{
+     const a=el.animate(frames,{duration:ms,easing:ease,fill:'backwards',...extra})
+     if(a){
+       set.add(a)
+       a.oncancel=()=>set.delete(a)
+       // An exit can finish before the shell. Its retained end frame must
+       // be cancelled before reusing the SVG on a later selection.
+       if(!['forwards','both'].includes(extra.fill))a.onfinish=()=>set.delete(a)
+     }
+     return a
+   }catch{}
+ }
+ function stop(set){for(const a of set)a.cancel();set.clear()}
+ let resolve=()=>null,raf=0,composite='',current=null,key='',lastTier='',lastEdge='',lastSrc=null,watching=[],after=0,resize=null,closing=null
+ function request(){if(!raf)raf=requestAnimationFrame(paint)}
+ function follow(){after=performance.now()+440;request()}
+ function clean(){
+   stop(pieces);stop(connector)
+   layer.remove();ink.remove();resize?.disconnect();watching=[]
+   composite='';key='';current=null;lastSrc=null;lastTier=lastEdge=''
+ }
+ function cancelExit(){
+   if(!closing)return
+   const old=closing;closing=null
+   clearTimeout(old.timer);old.el.removeAttribute('data-closing45')
+   stop(pieces);stop(connector)
+   if(current===old.el)key=''
+ }
+ function finish(){
+   if(!closing)return
+   const job=closing
+   cancelExit();clean()
+   job.done()
+   request()
+ }
+ function direction(c,p){
+   if(c.edge)return c.edge
+   return p.r-p.l>innerWidth*.68&&p.t>innerHeight*.16?'bottom':'right'
+ }
+ function slide(el,edge,out=false){
+   if(!el?.animate||!moving())return
+   const ms=speed(out),bottom=edge==='bottom',left=edge==='left',offset=tier()==='strong'?76:38
+   const off=bottom?'inset(48% 0% 0% 0%)':left?'inset(0% 57% 0% 0%)':'inset(0% 0% 0% 51%)'
+   const overlay=el.tagName==='DIALOG'||getComputedStyle(el).position==='fixed'
+   // A fixed sheet has text behind it. Keep its opaque surface throughout
+   // the slide so the two layers of text never shine through each other.
+   const drive=overlay?[{boxShadow:'none'},{boxShadow:getComputedStyle(el).boxShadow}]:[{opacity:.08,clipPath:off},{opacity:1,clipPath:'inset(0% 0% 0% 0%)'}]
+   const opt=out?{easing:'cubic-bezier(.4,0,.7,.25)',fill:'forwards'}:{}
+   // The final border box stays fixed. Only the clipped inner content travels.
+   const a=animate(el,out?drive.reverse():drive,ms,opt)
+   for(const child of el.children){
+     if(child.hidden||child.tagName==='STYLE'||child.tagName==='DIALOG')continue
+     const move=[{translate:bottom?'0 '+offset+'px':(left?-offset:offset)+'px 0'},{translate:'0 0'}]
+     if(overlay){move[0].opacity=.07;move[1].opacity=1}
+     animate(child,out?move.reverse():move,ms,opt)
+   }
+   return a
+ }
+ function exit(el,done){
+   if(!el||!el.isConnected||el.hidden||!el.animate||!moving())return false
+   if(closing?.el===el)return true
+   if(closing)finish()
+   if(current!==el){
+     if(raf)cancelAnimationFrame(raf)
+     paint()
+     if(current!==el)return false
+   }
+   stop(pieces);stop(connector)
+   const a=slide(el,lastEdge,true)
+   if(!a)return false
+   el.setAttribute('data-closing45','')
+   const ms=speed(true),opt={fill:'forwards',easing:'cubic-bezier(.36,0,.62,1)'}
+   animate(layer,[{opacity:1},{opacity:0}],ms,opt)
+   animate(line,[{strokeDashoffset:'0'},{strokeDashoffset:'1'}],ms*.86,opt)
+   animate(ink,[{opacity:1},{opacity:0}],ms,opt)
+   const job={el,done}
+   closing=job
+   const onEnd=()=>{if(job===closing)finish()}
+   job.timer=setTimeout(onEnd,ms+60)
+   a.onfinish=onEnd
+   return true
+ }
+ function link(src,p,edge,pulse){
+   const bottom=edge==='bottom',left=edge==='left'
+   let x,y,X,Y,side
+   if(src){
+     const {l,r,t,b}=src
+     const cx=(l+r)/2,cy=(t+b)/2
+     const a=bottom?b:left?l:r
+     const z=bottom?p.t:left?p.r:p.l
+     const orth=bottom?cx:cy
+     const to=clamp(orth,(bottom?p.l:p.t)+13,(bottom?p.r:p.b)-13)
+     x=bottom?cx:a;y=bottom?a:cy;X=bottom?to:z;Y=bottom?z:to
+     const d=bottom?`M${x} ${y}V${(y+Y)/2}H${X}V${Y}`:`M${x} ${y}H${(x+X)/2}V${Y}H${X}`
+     attrs(outline,{x:l+1.5,y:t+1.5,width:Math.max(0,r-l-3),height:Math.max(0,b-t-3)})
+     attrs(line,{d});attrs(dot,{cx:x,cy:y})
+     side=bottom?X:Y
+   }else{
+     side=bottom?(p.l+p.r)/2:p.t+Math.min(46,(p.b-p.t)/2)
+     line.removeAttribute('d')
+   }
+   for(const n of [outline,line,dot])n.style.display=src?'':'none'
+   attrs(tick,{d:bottom?`M${side-12} ${p.t+1}h24`:`M${left?p.r-1:p.l+1} ${side-12}v24`})
+   if(pulse&&moving()&&!closing){
+     stop(connector)
+     const ms=speed(false)
+     if(src){
+       animate(line,[{strokeDashoffset:'1'},{strokeDashoffset:'0'}],ms*.9,{},connector)
+       animate(outline,[{opacity:.15,strokeWidth:1},{opacity:1,strokeWidth:2.8,stroke:'#36bce0',offset:.42},{opacity:1,strokeWidth:1.6}],ms,{},connector)
+       animate(dot,[{opacity:0},{opacity:1}],ms*.44,{},connector)
+     }
+     animate(tick,[{opacity:0},{opacity:1,strokeWidth:4,offset:.62},{opacity:1,strokeWidth:3}],ms*.64,{delay:ms*.36},connector)
+   }
+ }
+ function paint(){
+   raf=0
+   if(closing&&!moving()){finish();return}
+   const c=doc.hidden?null:resolve()
+   if(!c?.panel?.isConnected||c.panel.hidden){
+     if(closing)finish()
+     clean();return
+   }
+   const el=c.panel
+   if(closing&&el!==closing.el){finish();return}
+   const visible={l:0,t:0,r:doc.documentElement.clientWidth||innerWidth,b:doc.documentElement.clientHeight||innerHeight}
+   const p=crop(rect(el.getBoundingClientRect()),visible)
+   if(!ok(p)){if(closing)finish();clean();return}
+   const edge=direction(c,p),holes=[rect(el.getBoundingClientRect(),2)]
+   const outside={...visible}
+   if(edge==='bottom')outside.b=p.t
+   else if(edge==='left')outside.l=p.r
+   else outside.r=p.l
+   const nodes=[el],srcs=c.source||[]
+   const clip=c.view?crop(rect(c.view.getBoundingClientRect()),outside):outside
+   if(c.view)nodes.push(c.view)
+   if(c.top)clip.t=Math.max(clip.t,c.top)
+   let primary=null,chosen=null
+   for(const thing of srcs){
+     const n=thing?.node||thing
+     if(!n?.isConnected)continue
+     nodes.push(n)
+     const r=n.getBoundingClientRect()
+     if(!r.width||!r.height)continue
+     let limit={...clip}
+     if(thing.left)limit.l=Math.max(limit.l,thing.left)
+     if(thing.node&&thing.scroll?.getBoundingClientRect)limit=crop(limit,rect(thing.scroll.getBoundingClientRect(),1))
+     const q=crop(rect(r,4),limit)
+     if(!ok(q)||q.r-q.l<=6||q.b-q.t<=6)continue
+     holes.push(q)
+     if(!chosen&&thing.anchor!==false){primary=q;chosen=n}
+   }
+   for(const n of c.keep||[]){
+     if(n?.isConnected){const q=rect(n.getBoundingClientRect());if(ok(q))holes.push(q)}
+   }
+   const f=c.focus
+   if(f&&f!==doc.body&&!el.contains(f)&&f.matches(':focus-visible')&&f.matches('input,select,button,textarea,a')){
+     const r=f.getBoundingClientRect()
+     if(r.width&&r.height)holes.push(rect(r,3))
+   }
+   const path=holes.reduce(cut,[visible]).map(q=>'M'+q.l+' '+q.t+'H'+q.r+'V'+q.b+'H'+q.l+'Z').join(' ')
+   if(path&&path!==composite){
+     composite=path
+     layer.style.clipPath='path("'+path+'")'
+   }
+   if(path&&layer.style.clipPath){if(!layer.isConnected)doc.body.append(layer)}
+   else layer.remove()
+   if(!ink.isConnected)doc.body.append(ink)
+   const t=tier(),night=html.dataset.night==='yes',radius=t==='strong'?3.5:t==='normal'?2.6:1.5
+   const dark=night?(t==='strong'?.21:.16):(t==='strong'?.14:.105)
+   const look=[night,t].join('-')
+   if(lastTier!==look){
+     Object.assign(layer.style,{background:'rgba(13,15,19,'+dark+')',backdropFilter:'blur('+radius+'px)',webkitBackdropFilter:'blur('+radius+'px)'})
+     ink.style.color=night?'#ff636b':'#c32634'
+     if(!moving()){stop(pieces);stop(connector)}
+     lastTier=look
+   }
+   if(resize&&(nodes.length!==watching.length||nodes.some((n,i)=>n!==watching[i]))){
+     resize.disconnect();for(const n of nodes)resize.observe(n)
+     watching=nodes
+   }
+   const fresh=current!==el||key===''||edge!==lastEdge
+   const pulse=fresh||key!==(c.key||'panel')||lastSrc!==chosen
+   if(!closing&&fresh){
+     stop(pieces)
+     slide(el,edge)
+     if(!current)animate(layer,[{opacity:0},{opacity:1}],speed(false))
+     after=performance.now()+470
+   }
+   link(primary,p,edge,pulse)
+   current=el;key=c.key||'panel';lastEdge=edge;lastSrc=chosen
+   if(performance.now()<after&&!raf)raf=requestAnimationFrame(paint)
+ }
+ function enter(el){
+   if(closing?.el===el)cancelExit()
+   else if(closing)finish()
+   follow()
+ }
+ function attach(get,changes=[]){
+   resolve=get
+   if(typeof ResizeObserver==='function')resize=new ResizeObserver(request)
+   const mo=new MutationObserver(request)
+   mo.observe(html,{attributes:true,attributeFilter:['data-reduce20','data-fx23','data-night','data-menu23','data-rail23','data-page','data-studio']})
+   for(const [n,opts] of changes)if(n)mo.observe(n,opts)
+   for(const k of ['resize','pageshow','popstate'])window.addEventListener(k,follow,{passive:true})
+   for(const k of ['click','focusin','keyup','transitionrun','animationstart'])doc.addEventListener(k,()=>{if(current||resolve()?.panel)follow()},true)
+   window.visualViewport?.addEventListener('resize',follow,{passive:true})
+   doc.addEventListener('scroll',()=>{if(current)request()},{capture:true,passive:true})
+   window.addEventListener('scroll',()=>{if(current)request()},{passive:true})
+   window.addEventListener('pagehide',()=>{if(closing)finish();clean()})
+   doc.addEventListener('visibilitychange',()=>{if(doc.hidden){if(closing)finish();clean()}else follow()})
+   request()
+ }
+ // Navigation is independent of the selected task. Its shade still receives outside clicks.
+ const rails=new WeakMap()
+ function navigation(el,shade,close){
+   const prev=rails.get(el)
+   if(prev){prev.a?.cancel();prev.b?.cancel();clearTimeout(prev.timer);rails.delete(el)}
+   if(!el?.animate||!moving())return false
+   const ms=speed(!!close),k=[{translate:'-100% 0'},{translate:'0% 0'}],opacity=[{opacity:0},{opacity:1}]
+   const timing={duration:ms,easing:close?'cubic-bezier(.48,0,.7,.32)':ease,fill:close?'forwards':'backwards'}
+   const a=el.animate(close?k.reverse():k,timing)
+   const b=shade?.animate?.(close?opacity.reverse():opacity,timing)
+   const job={a,b};rails.set(el,job)
+   const end=()=>{
+     if(rails.get(el)!==job)return
+     clearTimeout(job.timer);rails.delete(el)
+     close?.()
+     if(close){a.cancel();b?.cancel()}
+   }
+   a.onfinish=end;job.timer=setTimeout(end,ms+70)
+   return true
+ }
+ window.VfxLens45=Object.freeze({attach,request,enter,exit,follow,navigation,reset(){cancelExit();clean()}})
+})()
+
  const ensure=(x,m)=>{if(!x)throw Error(m)}
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
  const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
@@ -66,18 +335,20 @@
    rail.hidden=!ticket||small&&!open;shade.hidden=!open;opener.hidden=!ticket||!small
    document.querySelector('.bar').toggleAttribute('inert',open)
    document.querySelector('.sheet').toggleAttribute('inert',open)
+   $('memberPane45')?.toggleAttribute('inert',open)
    opener.setAttribute('aria-expanded',String(open))
    toggle.title=small?'关闭侧栏':compact?'展开侧栏':'收起侧栏'
    toggle.setAttribute('aria-label',toggle.title)
    toggle.setAttribute('aria-expanded',String(small?open:!compact))
  }
- function closeDrawer(){
+ function closeDrawer(now=false){
    if(!drawer)return
+   if(now!==true&&window.VfxLens45?.navigation(rail,shade,()=>closeDrawer(true)))return
    drawer=false;renderRail();opener.focus({preventScroll:true})
  }
  opener.onclick=()=>{
    if(!ticket||!mobile())return
-   drawer=true;renderRail();toggle.focus({preventScroll:true})
+   drawer=true;renderRail();window.VfxLens45?.navigation(rail,shade);toggle.focus({preventScroll:true})
  }
  toggle.onclick=()=>{if(mobile())closeDrawer();else{compact=!compact;renderRail()}}
  shade.onclick=closeDrawer
@@ -134,7 +405,7 @@
    const focus=selected||v.querySelector('.plan')
    const grow=[{transform:'scaleX(0)'},{transform:'scaleX(1)'}]
    if(focus){
-     animate25(focus,[{backgroundColor:bold?'#b8edff':'#e3f7ff',boxShadow:'inset 3px 0 #008dd0,0 0 0 2px #56cfffaa'},{backgroundColor:'#eefaff',offset:.68},{}],bold?650:340)
+     animate25(focus,[{boxShadow:'inset 3px 0 #008dd0, inset 0 0 0 2px #56cfffaa'},{boxShadow:'inset 3px 0 #52bbdc, inset 0 0 0 1px #56cfff24',offset:.64},{}],bold?460:290)
      animate25(focus.querySelector('.approved25'),grow,bold?610:320)
      return
    }
@@ -152,13 +423,113 @@
  }
  window.addEventListener('vfx:motion25',stopVisual25)
  window.addEventListener('vfx:replay25',()=>drawVisual25())
+// Keep the real list mounted while inspecting a task. The inspector, list,
+ // scroll record and unsaved values belong to this signed-in view only.
+ const lens45=window.VfxLens45,main45=v.parentElement,area45=main45.parentElement,bar45=document.querySelector('.bar')
+ let panel45=null,scene45=null,origin45=null,scroll45=null,action45=null,clicked45=null
+ const matching45=(base,key=chosen)=>[...base.querySelectorAll('[data-key="detail"],[data-open26]')].filter(x=>(x.dataset.ref||x.dataset.open26)===key)
+ function lead45(){
+   if(!scene45)return
+   for(const n of scene45.querySelectorAll('[aria-controls="memberPane45"]')){
+     n.removeAttribute('aria-controls');n.removeAttribute('aria-expanded')
+   }
+   origin45?.classList.remove('source45')
+   const choices=matching45(scene45)
+   const el=choices.includes(clicked45)?clicked45:choices.find(x=>x.matches('.job'))||choices[0]
+   clicked45=null
+   action45=el
+   for(const n of choices){n.setAttribute('aria-expanded','true');n.setAttribute('aria-controls','memberPane45')}
+   origin45=el?.closest('.item,.updateGroup26 .panel')||el
+   origin45?.classList.add('source45')
+   for(const item of scene45.querySelectorAll('.item'))item.classList.toggle('picked26',item===origin45)
+   for(const n of scene45.querySelectorAll('button,select,input,summary,a')){
+     if(n.matches('[data-key="detail"],[data-open26]')||n.inert)continue
+     n.setAttribute('inert','')
+   }
+ }
+ function align45(){
+   if(!panel45||!origin45?.isConnected)return
+   const a=origin45.getBoundingClientRect(),b=panel45.getBoundingClientRect()
+   if(!a.height||!b.height)return
+   const top=bar45.getBoundingClientRect().bottom+12
+   const bottom=(b.left<a.right&&b.top>top?b.top:innerHeight)-14
+   let delta=0
+   if(a.top<top||a.height>bottom-top)delta=a.top-top
+   else if(a.bottom>bottom)delta=a.bottom-bottom
+   if(Math.abs(delta)>.5)window.scrollTo(0,Math.max(0,scrollY+delta))
+ }
+ function mount45(body){
+   if(!panel45){
+     scroll45={x:window.scrollX,y:originY}
+     scene45=document.createElement('div');scene45.id='source45'
+     while(v.firstChild)scene45.appendChild(v.firstChild)
+     main45.append(scene45)
+     panel45=document.createElement('aside');panel45.id='memberPane45'
+     panel45.setAttribute('role','region');panel45.setAttribute('aria-label','任务详情与填报')
+     area45.before(panel45)
+     panel45.append(status,v)
+   }
+   v.innerHTML=body
+   v.querySelector('h1')?.setAttribute('tabindex','-1')
+   panel45.scrollTop=0
+   lead45()
+   lens45?.enter(panel45)
+   requestAnimationFrame(()=>{if(panel45){align45();lens45?.follow()}})
+ }
+ function remove45(){
+   if(!panel45)return
+   lens45?.reset()
+   main45.prepend(status,v);scene45.remove();panel45.remove()
+   panel45=scene45=origin45=action45=clicked45=scroll45=null
+ }
+ function close45(done){
+   const el=panel45,auth=epoch
+   return !!el&&!!lens45?.exit(el,()=>{if(auth===epoch&&el===panel45&&page==='detail')done()})
+ }
+ function switch45(ref){
+   const same=matching45(scene45,ref)
+   if(!same.length||goingBack||ref===chosen||!allowReturn()){clicked45=null;return}
+   if(originPage==='list')pickJob26=ref
+   chosen=ref
+   if(step)selection.set(step,{ref,from:originPage,y:originY,filter:kind})
+   detail(ref)
+ }
+ document.addEventListener('click',ev=>{
+   const b=ev.target.closest?.('[data-key=detail],[data-open26]')
+   if(b&&!b.disabled&&ticket&&!busy){
+     clicked45=b
+     if(page==='detail'&&scene45?.contains(b)){
+       ev.preventDefault();ev.stopImmediatePropagation()
+       run(b,()=>switch45(b.dataset.ref||b.dataset.open26))
+     }
+   }
+ },true)
+ document.addEventListener('keydown',ev=>{
+   if(ev.defaultPrevented||ev.key!=='Escape'||ev.isComposing||!ticket||busy||drawer||page!=='detail'||$('fxPanel23')?.hidden===false)return
+   ev.preventDefault()
+   exitTo(originPage)
+ })
+ window.addEventListener('resize',()=>{if(panel45)requestAnimationFrame(align45)})
+ lens45?.attach(()=>{
+   if(!ticket||page!=='detail'||!panel45||drawer||$('fxPanel23')?.hidden===false)return null
+   const keep=[]
+   const focus=document.activeElement
+   for(const area of [bar45,rail])if(area.contains(focus)&&focus.matches(':focus-visible')||area.matches(':hover'))keep.push(area)
+   return {panel:panel45,source:[origin45],key:chosen,view:scene45,top:bar45.getBoundingClientRect().bottom,keep,focus}
+ },[[$('rail'),{attributes:true,attributeFilter:['hidden']}],[document.body,{attributes:true,attributeFilter:['data-rail','data-view']}]])
+ for(const el of [bar45,rail])for(const ev of ['pointerenter','pointerleave'])el.addEventListener(ev,()=>{if(panel45)lens45?.request()})
+
+
  function show(name,body){
    const changed=page!==name
-   page=name;v.innerHTML=body;toast();window.scrollTo(0,0);dirty=false
+   const fromPane=page==='detail'
+   page=name;toast();dirty=false
+   if(name==='detail')mount45(body)
+   else{remove45();v.innerHTML=body;window.scrollTo(0,0)}
    if(!ticket){selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
-   updateRail(name,changed)
+   updateRail(name,changed&&name!=='detail'&&(!fromPane||name!==originPage))
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.12.0'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.18.0'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){
@@ -171,11 +542,15 @@
    else stopVisual25()
  }
  function allowReturn(){return !dirty||confirm('填报内容还未提交。确定放弃修改并离开？')}
- function leaveDetail(target=originPage){
+ function leaveDetail(target=originPage,now=false){
+   if(!now&&close45(()=>leaveDetail(target,true))){goingBack=target;return}
+   const ax=scene45?matching45(scene45).indexOf(action45):-1
+   const where=scroll45
    dirty=false
    if(target==='updates')updates();else list()
-   if(target===originPage)window.scrollTo(0,originY)
-   const match=[...v.querySelectorAll('[data-key="detail"]')].find(el=>el.dataset.ref===chosen)
+   if(target===originPage)window.scrollTo(where?.x||0,where?.y??originY)
+   const actions=matching45(v)
+   const match=actions[ax]||actions.find(x=>x.matches('.job'))||actions[0]
    if(match&&target===originPage){
      match.focus({preventScroll:true})
      drawVisual25(match.closest('.item,.panel'))
@@ -202,7 +577,10 @@
  }
  window.addEventListener('popstate',()=>{
    if(!ticket)return
-   if(history.state?.personalStep===step&&step)return
+   if(history.state?.personalStep===step&&step){
+     if(goingBack&&panel45?.hasAttribute('data-closing45')){goingBack=false;lens45?.enter(panel45)}
+     return
+   }
    if(page==='detail'){
      if(busy||!goingBack&&!allowReturn()){
        try{history.pushState({personalStep:step},'',location.pathname)}catch{step=0}
@@ -398,7 +776,7 @@
  }
  async function load(target=page,quiet=false){
    const z=await remote({op:'list',ticket})
-   if(quiet&&(busy||page!==target||!ticket))return
+   if(quiet&&(busy||page!==target||!ticket||page==='detail'))return
    const before=JSON.stringify(items);adopt(z)
    if(quiet&&JSON.stringify(items)===before)return
    const y=scrollY
@@ -444,7 +822,13 @@
    }finally{
      form.removeAttribute('aria-busy');fields.forEach(f=>f.disabled=false)
    }
-   dirty=false;selection.clear();step=0;goingBack=false
+   dirty=false
+   const sentEpoch45=epoch
+   if(panel45&&panel45.animate){
+     await new Promise(resolve=>{if(!close45(resolve))resolve()})
+     if(sentEpoch45!==epoch||!ticket)return
+   }
+   selection.clear();step=0;goingBack=false
    const rest=queue26()
    const back=originPage==='updates'
    const at=kind&&pos>=0?Math.min(pos,rest.length):-1
