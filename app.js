@@ -555,7 +555,211 @@
    try{localStorage.setItem(themeKey30,dark?'graphite':'silver')}catch{}
  }
  let ticket='',items=[],user='',page='',busy=false,expires=0,epoch=0,invite=''
- const readable={denied:'账号或密码错误、登录尝试过多或账号已停用。请核对后稍候再试。',password:'请设置至少 10 位且不超过 72 字节的独立密码，建议同时使用字母、数字和符号。',unavailable:'服务暂不可用，请稍后重试。',limited:'操作过于频繁，请过几分钟再试。',invite:'邀请已过期、已用过或已撤销。已设置密码可直接登录，未激活请联系负责人。',already_pending:'此任务已有待审提交，请返回任务查看。',job_changed:'排期或授权已变更，请返回任务刷新后核对。',reason_required:'申请调期需要填写原因。',invalid:'请核对进度、工时和日期后重试。'}
+// Role and scope are always derived from the server response, never from the registration form.
+ const access55=api.replace(/vfx-partner$/,'vfx-access')
+ let pm55=false,maker55='',checking55=false
+ const retries55=new Map()
+ let seatList55=[],appList55=[],revision55=0,pending55=null
+ function clearMembers55(){
+   revision55++;seatList55=[];appList55=[];pending55=null
+ }
+ function mountMembers55(result,reasonMap=new Map()){
+   ensure(Array.isArray(result?.seats)&&Array.isArray(result?.applications),'暂时无法读取成员申请。')
+   seatList55=result.seats;appList55=result.applications
+   const codes=seatList55.map((s,i)=>'<div class="seatRow55"><div class="row"><b>'+esc(s.label)+'</b>'+btn('查看申请码','code55',i,'bare')+'</div><div hidden class="code55"><input type="text" aria-label="成员申请码" autocomplete="off" readonly><small>请仅私发给 '+esc(s.label)+' 本人，请勿在群里转发。</small></div></div>').join('')
+   const approvals=appList55.map((a,i)=>'<article class="app55"><div class="row"><b>'+esc(a.user)+'</b><small>'+esc(dateLabel(a.created))+'</small></div>'+
+     '<div class="bind55"><small>申请公司</small><span>'+esc(a.company)+'</span><small>将绑定制作人</small><strong>'+esc(a.label)+'</strong></div>'+
+     '<label>拒绝原因 <small>仅拒绝时填写，申请人可见</small><textarea rows="2" maxlength="300" autocomplete="off" placeholder="请勿填写内部信息、密码和申请码。">'+esc(reasonMap.get(a.id)||'')+'</textarea></label>'+
+     '<div class="tools right sp">'+btn('拒绝','reject55',i)+btn('确认成员','confirm55',i,'primary')+'</div></article>').join('')
+   show('members55',lead('成员申请','仅可处理本公司授权范围内的制作成员。请先线下核实本人，再确认绑定。',btn('刷新','members55'))+
+     '<div class="onboard55"><section id="seats55" class="panel"><h2>成员申请码 · '+seatList55.length+'</h2><small>已授权且未开通的制作人</small>'+(codes||empty('暂无可分发的申请码。'))+'</section>'+
+     '<section id="applications55" class="panel"><h2>等待确认 · '+appList55.length+'</h2><small>申请人不能自行更改绑定范围</small>'+(approvals||empty('暂无待确认的成员。'))+'</section></div>')
+   const update=()=>{dirty=[...v.querySelectorAll('.app55 textarea')].some(el=>el.value.trim())}
+   $('applications55').oninput=update
+   update()
+ }
+ function revealCode55(i){
+   if(!pm55||page!=='members55')return
+   const seat=seatList55[i]
+   ensure(seat&&/^[a-f0-9]{32}$/i.test(seat.code),'此申请码已不可用，请刷新。')
+   const row=v.querySelectorAll('.seatRow55')[i],box=row.querySelector('.code55'),field=box.querySelector('input')
+   box.hidden=!box.hidden
+   row.querySelector('button').textContent=box.hidden?'查看申请码':'收起申请码'
+   field.value=box.hidden?'':seat.code
+   if(!box.hidden){field.focus();field.select()}
+ }
+ async function fetchMembers55(quiet=false){
+   ensure(ticket&&pm55,'请使用已获批的外部 PM 账号。')
+   const same=page==='members55',before=epoch,n=++revision55
+   if(!same)show('members55',lead('成员申请','正在核对授权范围…'))
+   try{
+     const result=await remote({op:'members',ticket})
+     if(before!==epoch||n!==revision55||page!=='members55'||quiet&&busy)return
+     if(quiet&&JSON.stringify([result.seats,result.applications])===JSON.stringify([seatList55,appList55]))return
+     const draft=new Map([...v.querySelectorAll('.app55 textarea')].map((el,i)=>[appList55[i].id,el.value]))
+     mountMembers55(result,draft)
+   }catch(e){
+     if(before===epoch&&n===revision55&&page==='members55'&&!$('seats55'))show('members55',lead('成员申请','无法连接注册服务，请重试。',btn('刷新','members55')))
+     throw e
+   }
+ }
+ async function decideMember55(i,approve){
+   const a=appList55[i]
+   ensure(ticket&&pm55&&page==='members55'&&a,'未找到申请，请刷新。')
+   const fields=[...v.querySelectorAll('.app55 textarea')]
+   const reason=fields[i].value.trim()
+   ensure(approve?!reason:reason&&reason.length<=300,approve?'请先清空拒绝原因，再确认绑定。':'请填写 1 至 300 字拒绝原因。')
+   const detail=a.company+' · 登录名 '+a.user+'\n预授权制作人　'+a.label
+   if(!confirm(approve?'确认已核实本人，并开通以下制作成员？\n'+detail+'\n获批后可直接登录。':'确定拒绝以下申请？\n'+detail+'\n申请人会看到此原因\n'+reason))return
+   const cmd={op:approve?'confirmMember':'rejectMember',id:a.id,rev:a.rev,...(!approve?{reason}:{})}
+   const key=JSON.stringify(cmd)
+   if(pending55?.key!==key)pending55={key,nonce:uuid55()}
+   const draft=new Map(fields.map((el,n)=>[appList55[n].id,el.value]))
+   const n=++revision55
+   fields.forEach(el=>el.readOnly=true)
+   try{
+     const result=await remote({...cmd,ticket,nonce:pending55.nonce})
+     if(n!==revision55||page!=='members55')return
+     pending55=null
+     mountMembers55(result,draft)
+     toast(approve?'已确认成员，申请人可用原账号登录。':'已拒绝该申请。')
+   }finally{fields.forEach(el=>el.readOnly=false)}
+ }
+ const memberActions55={
+   members55:()=>exitTo('members55'),
+   code55:revealCode55,
+   confirm55:i=>decideMember55(i,true),
+   reject55:i=>decideMember55(i,false)
+ }
+ function uuid55(){
+   if(crypto.randomUUID)return crypto.randomUUID()
+   const s=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
+   return [s.slice(0,8),s.slice(8,12),'4'+s.slice(13,16),(8+(parseInt(s[16],16)&3)).toString(16)+s.slice(17,20),s.slice(20)].join('-')
+ }
+ function nonce55(body){
+   const t=items.find(item=>item.job===body.job)
+   const key=JSON.stringify([body.revision,t?.last?.id,t?.last?.submitted,t?.last?.state,body.progress,body.hours,body.note,body.start,body.end])
+   const memo=retries55.get(body.job)
+   if(memo?.key===key)return memo.nonce
+   const nonce=uuid55()
+   retries55.set(body.job,{key,nonce})
+   return nonce
+ }
+ function newAccount55(){
+   if(ticket)return
+   const entry='<div class="hero join55"><div><h1>加入工作台</h1><p>制作成员请向本公司 PM 领取个人申请码。<br>外部 PM 请向负责人领取公司申请码。</p>'+artwork+'</div>'+
+     '<form id="register55" class="panel" autocomplete="off"><div class="row"><h2>申请注册</h2>'+btn('返回登录','signin','','bare')+'</div>'+
+     '<small>本人中文名就是登录名。遇到重名，系统会在姓名后加四位数字。</small>'+
+     '<div class="fields55"><label>中文姓名<input name="name" required maxlength="40" placeholder="本人中文名，如李明"></label>'+
+     '<label>所属公司<input name="company" required maxlength="80" placeholder="请填写公司全称"></label></div>'+
+     '<label>申请角色<select name="role" required><option value="member">制作成员</option><option value="pm">外部 PM</option></select></label>'+
+     '<small id="role55"></small><label><span id="codeLabel55"></span><input required name="code" maxlength="32" minlength="32" pattern="[a-fA-F0-9]{32}" placeholder="粘贴 32 位申请码" autocapitalize="none" spellcheck="false" autocomplete="off"></label>'+
+
+     '<label>设置独立密码<input type="password" name="password" required minlength="10" autocomplete="new-password" placeholder="至少 10 位，请勿使用公司密码"></label>'+
+     '<label>再次输入密码<input type="password" name="confirm" required minlength="10" autocomplete="new-password" placeholder="请再次输入"></label>'+
+     '<button class="primary" type="submit">提交申请</button></form></div>'
+   show('login',entry)
+   const form=$('register55')
+   const refresh=()=>{
+     const pm=form.elements.role.value==='pm'
+     $('role55').textContent=pm?'由负责人审批，无需个人排期。':'请向本公司 PM 领取申请码，由 PM 核实身份。'
+     $('codeLabel55').textContent=pm?'公司申请码':'成员申请码'
+   }
+   form.elements.role.onchange=refresh
+   form.oninput=()=>{delete form.dataset.attempt}
+   refresh()
+   form.elements.name.focus({preventScroll:true})
+ }
+ function state55(userId,app){
+   const wording={
+     pending:['申请待审核','请稍后用申请账号登录查看结果。制作成员由本公司 PM 确认，外部 PM 由负责人审批。'],
+     rejected:['申请未通过','请联系本公司 PM 或负责人核对申请信息。'],
+     disabled:['账号已停用','如需继续使用，请联系负责人。']
+   }
+   ensure(Object.hasOwn(wording,app?.state),'暂时无法确认申请状态，请稍后重试。')
+   const [heading,explanation]=wording[app.state]
+   show('login','<div class="hero"><div><h1>申请进度</h1><p>通过审批后，可用原账号和密码直接登录。</p>'+artwork+'</div>'+
+     '<section class="panel" id="status55" role="status" data-state="'+app.state+'"><h2>'+heading+'</h2><div class="loginName56"><small>你的登录名</small><b id="loginName56">'+esc(userId)+'</b>'+
+     (/[^0-9a-z_][0-9]{4}$/i.test(userId)?'<small>姓名有重复，已自动加上四位编号。请记下完整登录名，登录时保留编号。</small>':'')+'</div>'+
+     '<p>'+explanation+'</p>'+(app.reason?'<p class="notice">审核说明　'+esc(app.reason)+'</p>':'')+
+     btn('返回登录','back55',userId,'primary')+'</section></div>')
+ }
+ async function apply55(form,x){
+   const name=x.name.normalize('NFKC').trim(),company=x.company.trim(),code=x.code.trim().toLowerCase()
+   ensure(name&&name.length<=40&&company&&company.length<=80&&['member','pm'].includes(x.role),'请填写姓名、公司并选择角色。')
+   ensure(/^[a-f0-9]{32}$/.test(code),'请粘贴对应的 32 位申请码。')
+   ensure(/^\p{Script=Han}+(?:·\p{Script=Han}+)*$/u.test(name),'请填写本人中文姓名，可包含间隔号「·」，无需自行加编号。')
+   ensure(x.password===x.confirm,'两次输入的密码不一致。')
+   ensure(x.password.length>=10&&new TextEncoder().encode(x.password).length<=72,readable.password)
+   const nonce=form.dataset.attempt||uuid55()
+   form.dataset.attempt=nonce
+   const fields=[...form.elements].filter(el=>!el.disabled)
+   fields.forEach(el=>el.disabled=true)
+   try{
+     const a=await remote({op:'register',password:x.password,name,company,code,role:x.role,nonce})
+     ensure(a.accepted===true&&typeof a.user==='string'&&a.user,'未确认申请结果，请原样重试以取回登录名。')
+     if(form.isConnected)state55(a.user,{state:'pending'})
+   }finally{
+     fields.forEach(el=>el.disabled=false)
+     if(!form.isConnected)form.reset()
+   }
+ }
+ function authenticated55(z){
+   const pm=z.role==='pm'
+   if(ticket&&(user!==z.user||pm55!==pm)){
+     reset()
+     throw Error('账号或权限已变化，请重新登录。')
+   }
+   ensure((z.role===undefined||z.role==='member'||pm)&&(!pm||z.items.every(t=>typeof t.maker==='string'&&t.maker.trim())),'没有收到完整的授权信息。')
+   pm55=pm
+   if(maker55&&!z.items.some(t=>t.maker===maker55)){
+     maker55='';kind='';pickDay26=pickJob26=''
+   }
+   for(const key of retries55.keys())if(!z.items.some(t=>t.job===key))retries55.delete(key)
+   return pm?z.items.map(t=>({...t,title:t.maker+' · '+t.title})):z.items
+ }
+ const scoped55=()=>pm55&&maker55?items.filter(t=>t.maker===maker55):items
+ const mine55=t=>t?.mine===true||(!pm55&&!t?.proxy&&t?.mine==null)
+ const by55=t=>!t.last?'':t.last.proxy?'代填人　'+t.last.proxy:'制作人本人填报'
+ function identity55(t){
+   const text=[pm55?'制作人　'+t.maker:'',by55(t)].filter(Boolean)
+   return text.length&&(pm55||t.last?.proxy)?'<small class="by55">'+esc(text.join('　·　'))+'</small>':''
+ }
+ function scopeBar55(){
+   if(!pm55)return ''
+   const group=new Map()
+   for(const t of items)group.set(t.maker,1+(group.get(t.maker)||0))
+   const choices=[...group].sort(([a],[b])=>a.localeCompare(b)).map(([maker,n])=>'<option value="'+esc(maker)+'" '+(maker===maker55?'selected':'')+'>'+esc(maker)+'（'+n+'）</option>').join('')
+   return '<div class="pm55"><div><b>外部 PM　'+esc(user)+'</b><small>仅显示获授权的已发布分段。代填记录保留你的账号，工时和进度归制作人。</small></div>'+
+     '<label>制作人<select id="maker55"><option value="">全部制作人（'+group.size+'）</option>'+choices+'</select></label></div>'
+ }
+ function bind55(){
+   const picker=$('maker55')
+   if(!picker)return
+   picker.onchange=()=>{
+     maker55=picker.value;kind=pickDay26=pickJob26='';selection.clear()
+     if(page==='updates')updates();else list()
+     $('maker55')?.focus({preventScroll:true})
+   }
+ }
+ async function reconcile55(){
+   if(checking55||!ticket)return
+   const before=epoch
+   checking55=true
+   try{
+     const z=await remote({op:'list',ticket})
+     if(before!==epoch||!ticket||busy||!['detail','batch'].includes(page))return
+     if(!Array.isArray(z.items))return
+     const current=new Map(z.items.map(t=>[t.job,t]))
+     if(user===z.user&&pm55===(z.role==='pm')&&items.every(t=>current.has(t.job)&&(!pm55||current.get(t.job).maker===t.maker)))return
+     adopt(z);batch49=null;chosen='';selection.clear();step=0;dirty=false;goingBack=false
+     list()
+     toast('部分授权已变化，已关闭原填报内容。请核对最新任务。',true)
+   }catch(e){if(before===epoch||!ticket)toast(e.message,true)}
+   finally{checking55=false}
+ }
+
+ const readable={taken:'该申请无法继续。已申请请用完整登录名查询，或联系审批人核对。',stale:'任务或授权已变化，请刷新核对。',denied:'账号或密码错误、登录尝试过多或账号已停用。请核对后稍候再试。',password:'请设置至少 10 位且不超过 72 字节的独立密码，建议同时使用字母、数字和符号。',unavailable:'服务暂不可用，请稍后重试。',limited:'操作过于频繁，请过几分钟再试。',invite:'邀请已过期、已用过或已撤销。已设置密码可直接登录，未激活请联系负责人。',already_pending:'此任务已有待审提交，请返回任务查看。',job_changed:'排期或授权已变更，请返回任务刷新后核对。',reason_required:'申请调期需要填写原因。',invalid:'请核对进度、工时和日期后重试。'}
  function toast(t='',bad=false){status.className=bad?'error':'';status.textContent=t;if(t)window.scrollTo(0,0)}
 
  // Keep identifiers, account information and form contents out of the URL and browser history.
@@ -566,7 +770,7 @@
  const layoutKey26='vfx.ui.memberLayout26'
  let layout26='manage',pickDay26='',pickJob26=''
  try{const saved=localStorage.getItem(layoutKey26);if(layouts26.some(([k])=>k===saved))layout26=saved}catch{}
- const routeName=k=>k==='batch'?'批量填报':k==='updates'?'审核动态':'我的任务'
+ const routeName=k=>k==='members55'?'成员申请':k==='support54'?'工作台助手':k==='batch'?'批量填报':k==='updates'?'审核动态':pm55?'代理工作区':'我的任务'
  // Keep the navigation mounted during live list refreshes. Only changing
  // screens resets its desktop width. No menu preference leaves this tab.
  const rail=$('rail'),toggle=$('railToggle'),opener=$('menuOpen'),shade=$('railShade')
@@ -619,8 +823,10 @@
    if(!ticket){nav.replaceChildren();$('account').replaceChildren()}
    else{
      if(!nav.firstElementChild){
-       nav.innerHTML=tab('我的任务','list','任务','M3 3v18h18 M7 6h8v2H7z M11 12h9v2h-9z M7 17h7')+
-         tab('审核动态','updates','审核','M9 5H6a2 2 0 0 0-2 2v13a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V7a2 2 0 0 0-2-2h-3 M9 3h6v4H9z M8 14l3 3 5-6')
+       nav.innerHTML=tab(pm55?'代理工作区':'我的任务','list','任务','M3 3v18h18 M7 6h8v2H7z M11 12h9v2h-9z M7 17h7')+
+         tab('审核动态','updates','审核','M9 5H6a2 2 0 0 0-2 2v13a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V7a2 2 0 0 0-2-2h-3 M9 3h6v4H9z M8 14l3 3 5-6')+
+         (pm55?tab('成员申请','members55','成员','M15 20v-3a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v3 M9 3a4 4 0 1 0 0 8a4 4 0 0 0 0-8 M16 8h6 M19 5v6'):'')+
+         tab('工作台助手','support54','问答','M20 3H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3v4l5-4h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z M7 8h10 M7 13h6')
        $('account').innerHTML='<span class="handle"></span>'+btn('退出','logout','','xbutton')
      }
      $('account').querySelector('.handle').textContent=user
@@ -782,6 +988,7 @@
  const matches49=(t,k)=>!k||(k==='catch49'?needs49(t):stateName(t)===k)
  const tag49=t=>needs49(t)?(t.end<day26()?'过期需补报':'需补报'):plan26(t)&&t.start>day26()?'未开始':t.report?'有实报':plan26(t)?'待填报':'待核对'
  function batchLink49(rows){
+   const items=scoped55()
    const today=day26(),due=items.filter(t=>needs49(t,today)),n=rows.filter(t=>editable49(t,today)).length
    const late=due.filter(t=>t.end<today).length
    const filter=due.length||kind==='catch49'?'<button type="button" data-status26="catch49" aria-pressed="'+(kind==='catch49')+'" class="needLink49">需补报 '+due.length+(late?' · 过计划日 '+late:'')+'</button>':''
@@ -801,6 +1008,8 @@
  function leaveBatch49(target='list'){
     const sy=batch49?.y??0
     batch49=null;step=0;goingBack=false;dirty=false
+    if(target==='members55')return fetchMembers55().catch(e=>toast(e.message,true))
+    if(target==='support54')return support54.open()
     if(target==='updates')updates()
     else{list();window.scrollTo(0,sy);v.querySelector('[data-key=batch49]')?.focus({preventScroll:true})}
     void load(target,true).catch(err=>{if(ticket&&page===target)toast(err.message,true)})
@@ -863,9 +1072,9 @@
       (!b.waiting&&active.length?btn('继续填写 '+active.length+' 段','edit49','','primary'):'')+btn('审核动态','updates')+btn('返回任务','list'):
       sending?'<small id="progress49" aria-live="polite">正在核对最新授权…</small><button type="button" id="stop49">停止后续提交</button>':
       review?btn('返回修改','edit49')+btn('确认提交 '+picked.length+' 段','commit49','','primary'):btn('核对已选','preview49','','primary')
-   const headline=!sending?'<div class="trail">'+btn('← 返回我的任务','list','','bare')+'</div>':''
+   const headline=!sending?'<div class="trail">'+btn(pm55?'← 返回代理工作区':'← 返回我的任务','list','','bare')+'</div>':''
    const left=review?'已选 '+picked.length+' 段 · 所选累计工时 '+total+' h':''
-   show('batch',headline+lead(title,sub)+'<section class="panel batch49">'+marks+
+   show('batch',headline+lead(title,(pm55?'代填人　'+user+'　·　工时归各分段制作人。':'')+sub)+'<section class="panel batch49">'+marks+
       (finished?receipt:(review||sending?'':toolbar)+'<div id="batchGrid49">'+(review||sending?picked:active).map(rowHtml).join('')+'</div>')+
       '<div class="batchFoot49"><span id="count49" aria-live="polite">'+left+'</span><div>'+buttons+'</div></div></section>')
    if(sending)$('stop49').onclick=()=>{b.stopped=true;$('stop49').disabled=true;$('stop49').textContent='等待当前回执…'}
@@ -940,7 +1149,7 @@
    t.last?.start,t.last?.end,t.last?.progress,t.last?.hours,t.last?.note])
  function received49(r,current){
    const l=current?.last
-   if(!r.t||!current||r.t.job!==current.job||!l||!['pending','approved','rejected'].includes(l.state))return false
+   if(!r.t||!current||r.t.job!==current.job||!l||!mine55(l)||!['pending','approved','rejected'].includes(l.state))return false
    if(l.id&&r.t.last?.id===l.id)return false
    const z=value49(r)
    return l.progress===z.progress&&l.hours===z.hours&&(l.note||'').trim()===z.note&&l.start===r.t.start&&l.end===r.t.end
@@ -1054,7 +1263,278 @@
    }
  })
 
+ // One signed-in support surface. No message, selected job, id or nonce is stored outside this tab.
+ const support54=(()=>{
+   const endpoint=api.replace(/vfx-partner$/,'vfx-support')
+   const states={private:'仅自己可见',open:'等待回复',replied:'负责人已回复',resolved:'已解决'}
+   const roles={member:'我',guide:'工作台助手',owner:'负责人'}
+   const suggestions=['累计工时怎么填？','看不到任务怎么办？','如何申请调期？']
+   const messages={
+     sensitive:'请移除网址、密码、激活码等信息，再发送。',
+     invalid:'请核对内容和关联分段，再发送。',limited:'操作比较频繁，请稍后再试。',
+     stale:'对话有更新。请先刷新并核对内容，再继续。',
+     job_changed:'分段或授权有变化。请刷新并重新选择，也可不关联分段。',
+     denied:'当前无权查看这条对话。请刷新后重试。'
+   }
+   let session=0,request=0,thread=null,preview=null,retry=null,rows=null
+   const live=s=>s===session&&ticket&&page==='support54'
+   function badge(n){
+     const button=nav.querySelector('[data-key=support54]')
+     const label='工作台助手'+(n?'，'+n+' 条新消息':'')
+     for(const el of [opener,button])if(el)el.toggleAttribute('data-unread54',n>0)
+     opener.setAttribute('aria-label',n?'打开侧栏，有新消息':'打开侧栏')
+     if(button){button.title=label;button.setAttribute('aria-label',label)}
+   }
+   function clear(){
+     session++;request++;thread=preview=retry=rows=null
+     if(!ticket)badge(0)
+   }
+   async function call(data){
+     const auth=epoch
+     if(!ticket||endpoint===api)throw Error('问答服务暂时不可用。')
+     let r,z
+     try{
+       r=await fetch(endpoint,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
+         headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(22000),body:JSON.stringify({...data,ticket})})
+       z=await r.json()
+     }catch{throw Error('连接中断，请检查网络。')}
+     if(auth!==epoch||!ticket)throw Error('登录状态已更新。')
+     if(data.op!=='unread'&&z?.error==='denied'&&(r.status===401||data.op==='list')){
+       reset();toast('登录已失效或访问已被收回，请重新登录。',true)
+       throw Error('登录状态已更新。')
+     }
+     if(!r.ok||!z||z.error){
+       const code=z?.error
+       throw Object.assign(Error(Object.hasOwn(messages,code)?messages[code]:'问答服务暂不可用，请稍后再试。'),{code})
+     }
+     return z
+   }
+   const time=at=>at&&Number.isFinite(Date.parse(at))?new Date(at).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):''
+   const current=()=>rows?.find(r=>r.id===thread?.id)
+   function historyList(){
+     const zone=$('history54')
+     if(!zone)return
+     const n=rows?.filter(r=>r.unread).length||0
+     $('count54').textContent=n?n+' 条新消息':rows?'共 '+rows.length+' 条':''
+     $('jump54').textContent=n?'新消息 '+n:'查看记录'
+     const markup=!rows?'<small class="none54">正在读取…</small>':!rows.length?'<small class="none54">还没有对话。提问后可在这里查看答复或继续联系。</small>':
+       rows.map(r=>'<button type="button" data-key="thread54" data-ref="'+esc(r.id)+'"'+(thread?.id===r.id?' aria-current="true"':'')+'>'+
+         '<b>'+(r.unread?'<i>新</i>':'')+esc(r.preview)+'</b><small><span>'+esc(states[r.state])+'</span><time>'+time(r.updated)+'</time></small></button>').join('')
+     if(zone.innerHTML!==markup){
+       const focus=zone.contains(document.activeElement)&&document.activeElement.dataset.ref
+       zone.innerHTML=markup
+       if(focus)Array.from(zone.children).find(el=>el.dataset.ref===focus)?.focus({preventScroll:true})
+     }
+     $('changed54').hidden=!thread||!rows||current()?.rev===thread.rev
+   }
+   function forget(id){
+     if(rows)rows=rows.filter(item=>item.id!==id)
+     if(thread?.id===id){
+       thread=preview=retry=null
+       draw()
+       notice('这条对话已不可用。可刷新记录，或新建不关联分段的提问。',true)
+     }else historyList()
+   }
+   function notice(text='',bad=false){
+     const el=$('status54')
+     if(el){el.textContent=text;el.classList.toggle('warn',bad)}
+   }
+   async function tick(){
+     const stamp=++request
+     try{
+       const full=page==='support54'
+       const z=await call({op:full?'list':'unread'})
+       if(stamp!==request)return
+       if(!full){badge(Number(z.unread)||0);return}
+       if(!Array.isArray(z.threads))throw Error('暂时无法读取对话。')
+       badge(Number(z.unread)||0)
+       if(page==='support54'){
+         rows=z.threads
+         if(thread&&!current())forget(thread.id)
+         else historyList()
+       }
+     }catch(e){
+       if(stamp!==request||page!=='support54')return
+       if(!rows)$('history54').innerHTML='<small class="none54">未能读取记录，请点刷新重试。</small>'
+       if(!$('status54')?.textContent)notice(e.message,true)
+     }
+   }
+   function open(){
+     clear()
+     selection.clear()
+     show('support54',lead('工作台助手','查操作指南，或单独联系负责人。这里的消息不会变更排期或审核结果。',
+       '<div class="tools54"><button type="button" data-key="jump54" id="jump54">查看记录</button>'+btn('刷新','refresh54')+btn('新提问','new54')+'</div>')+
+       '<div id="support54"><aside class="panel past54"><div class="row"><h2 tabindex="-1" id="past54">我的对话</h2><small id="count54"></small></div><div id="history54"></div></aside>'+
+       '<section class="panel chat54"><div id="changed54" role="status" hidden>对话有更新，请刷新后核对。</div><div id="main54"></div><div role="status" id="status54"></div></section></div>')
+     draw();void tick()
+   }
+   function renderMessages(t){
+     return '<div class="log54" role="log" aria-label="对话内容">'+t.messages.map(m=>
+       '<div data-role54="'+esc(m.role)+'"><small><b>'+esc(roles[m.role])+'</b><time>'+time(m.at)+'</time></small><p dir="auto">'+esc(m.text)+'</p></div>'
+     ).join('')+'</div>'
+   }
+   const buttons=body=>'<div class="tools54 end54">'+body+'</div>'
+   const context=t=>'<small class="context54">'+(t?'关联分段 · '+esc(t):'未关联分段')+'</small>'
+   function composer(){
+     const fresh=!thread
+     return (fresh?'<div class="suggest54">'+suggestions.map((q,i)=>btn(q,'suggest54',i)).join('')+'</div>':'')+
+       '<label for="text54">'+(fresh?'你的问题':'继续追问')+'</label>'+
+       '<textarea id="text54" rows="'+(fresh?4:3)+'" autocomplete="off" maxlength="1000" aria-describedby="hint54" placeholder="'+(fresh?'描述你遇到的问题，也可以提出建议':'写下要发给负责人的补充内容')+'"></textarea>'+
+       '<small id="hint54">请勿填写密码、激活码、网址、个人信息或项目机密。</small>'+
+       (fresh?(pm55?'<small id="pmHelp55">这里仅使用你本人的账号，请勿粘贴团队成员的私密信息。</small>':'<label for="job54">关联分段 <small>选填</small></label><select id="job54"><option value="">不关联分段</option>'+
+         items.map(t=>'<option value="'+esc(t.job)+'">'+esc(t.title)+' · '+esc(t.start)+' 至 '+esc(t.end)+'</option>').join('')+'</select>')+
+         buttons(btn('直接联系负责人','contact54')+btn('提问','ask54','','primary')):
+         buttons(btn('预览追问','follow54','','primary')))
+   }
+   function draw(focus=false){
+     const el=$('main54')
+     const privateMode=thread?.state==='private'
+     const p=preview
+     const isShare=p?.op==='share'
+     const title=p?'确认发给负责人':thread?states[thread.state]:'工作台使用答疑'
+     const header='<h2 tabindex="-1">'+esc(title)+'</h2>'
+     const privacy='<small class="privacy54">助手根据操作指南答疑。提问保存在你的账号中，只有确认转交后，负责人才能看到。</small>'
+     const shared=thread?context(thread.title)+renderMessages(thread):''
+     if(p){
+       el.innerHTML=header+'<small class="privacy54">'+(isShare?'以下完整问答、账号和关联分段将发给负责人。':thread?'追问将添加到这条对话，负责人可查看。':'以下内容、账号和关联分段将发给负责人。')+'其他成员看不到。确认后无法撤回。</small>'+
+         '<small class="context54">发送账号 · '+esc(user)+'</small>'+
+         (isShare?shared:context(thread?.title||items.find(t=>t.job===p.job)?.title)+'<p class="out54" dir="auto">'+esc(p.text)+'</p>')+
+         buttons(btn(isShare?'取消':'返回修改','cancel54')+btn(isShare?'确认转交':'确认发送','send54','','primary'))
+     }else if(thread){
+       el.innerHTML=header+shared+(privateMode?'<small class="privacy54">仍需帮助？可将本条完整问答转交给负责人，发送前可预览。</small>'+
+         buttons(btn('转交负责人','share54','','primary')):'<small class="privacy54">'+(thread.state==='resolved'?'发送追问会重新打开对话。':'仅你和负责人可见。')+'</small>'+composer())
+     }else el.innerHTML=header+privacy+composer()
+     const input=$('text54'),select=$('job54')
+     const log=el.querySelector('.log54')
+     if(log&&!p)log.scrollTop=log.scrollHeight
+     const change=()=>{dirty=!!(input.value||select?.value)}
+     if(input)input.oninput=change
+     if(select)select.onchange=change
+     dirty=!!p
+     notice()
+     historyList()
+     if(focus){
+       const h=el.querySelector('h2')
+       h.focus({preventScroll:true});h.scrollIntoView?.({block:'nearest'})
+     }
+   }
+   function form(op){
+     const data={op}
+     if(thread)Object.assign(data,{id:thread.id,rev:thread.rev})
+     if(op!=='share'){
+       data.text=$('text54').value.trim()
+       if(!data.text||data.text.length>1000){notice('请输入 1 到 1000 个字符。',true);$('text54').focus();return}
+     }
+     if(!pm55&&!thread&&$('job54').value)data.job=$('job54').value
+     return data
+   }
+   function previewSend(op){
+     const data=form(op)
+     if(data){preview=data;draw(true)}
+   }
+   function cancel(){
+     const old=preview;preview=null;draw()
+     if(old.text){
+       $('text54').value=old.text
+       if(old.job)$('job54').value=old.job
+       dirty=true;$('text54').focus()
+     }else v.querySelector('[data-key=share54]')?.focus()
+   }
+   function adoptThread(t,focus=true){
+     ensure(t?.id&&Array.isArray(t.messages)&&Object.hasOwn(states,t.state),'没有收到完整的对话，请刷新后核对。')
+     request++
+     thread=t;preview=retry=null
+     rows=[thread,...(rows||[]).filter(r=>r.id!==t.id)]
+     draw(focus)
+   }
+   async function readThread(id,refresh=false){
+     if(!refresh&&!allowReturn())return
+     request++
+     const s=session,draft=refresh&&($('text54')?.value||preview?.text)
+     const priorRev=thread?.rev,attempt=refresh&&retry
+     const field=$('text54')
+     if(field)field.disabled=true
+     try{
+       notice('正在读取…')
+       const {thread:t}=await call({op:'get',id})
+       if(!live(s))return
+       adoptThread(t,!refresh)
+       if(attempt&&priorRev===t.rev)retry=attempt
+       if(draft&&$('text54')){
+         const member=t.messages.filter(m=>m.role==='member').at(-1)
+         if(attempt&&priorRev!==t.rev&&member?.text===draft.trim()){
+           notice('最新对话里已有相同内容，请核对后再继续。')
+         }else{$('text54').value=draft;dirty=true;notice('已保留草稿，请核对最新对话。')}
+       }
+       if(t.unread)await call({op:'seen',id:t.id,rev:t.rev})
+     }catch(e){
+       if(live(s)){
+         if(e.code==='denied'||e.code==='stale')forget(id)
+         else notice(e.message,true)
+       }
+     }finally{if(field)field.disabled=false}
+     if(live(s))await tick()
+   }
+   async function send(data){
+     if(!data)return
+     request++
+     const s=session
+     const key=JSON.stringify(data)
+     if(retry?.key!==key)retry={key,nonce:crypto.randomUUID()}
+     const field=$('text54'),job=$('job54')
+     if(field)field.disabled=true
+     if(job)job.disabled=true
+     notice(data.op==='ask'?'正在查找答案…':'正在发送…')
+     try{
+       const result=await call({...data,nonce:retry.nonce})
+       if(!live(s))return
+       adoptThread(result.thread)
+       notice(data.op==='ask'?'已保存到我的对话，尚未共享。':'已发给负责人，可在我的对话中查看进展。')
+       void tick()
+     }catch(e){
+       if(!live(s))return
+       if(data.id&&['denied','job_changed','stale'].includes(e.code))void tick()
+       notice(e.message+(!e.code||e.code==='unavailable'?' 结果待确认，可用原内容重试，或刷新记录核对。':''),true)
+     }finally{
+       if(field)field.disabled=false
+       if(job)job.disabled=false
+     }
+   }
+   async function refresh(){
+     if(thread)return readThread(thread.id,true)
+     const s=session
+     notice()
+     await tick()
+     if(!live(s))return
+     if(preview)cancel()
+     try{
+       const z=await remote({op:'list',ticket})
+       if(!live(s))return
+       adopt(z)
+       if(pm55)return
+       const old=$('job54'),job=old.value,next=document.createElement('select')
+       next.innerHTML='<option value="">不关联分段</option>'
+       for(const t of items)next.add(new Option(t.title+' · '+t.start+' 至 '+t.end,t.job))
+       old.replaceChildren(...next.children)
+       old.value=job
+       if(job&&!old.value){old.value='';notice('原分段已不可用，已取消关联。请重新核对。',true)}
+       dirty=!!(old.value||$('text54').value)
+     }catch(e){if(live(s))notice('分段列表未更新，请稍后重试。',true)}
+   }
+   return {clear,open,tick,actions:{
+     support54:()=>exitTo('support54'),
+     jump54:()=>{$('past54').focus();$('past54').scrollIntoView?.({block:'start'})},
+     thread54:id=>readThread(id),
+     new54:()=>{if(allowReturn()){thread=preview=retry=null;draw();$('text54').focus()}},
+     suggest54:i=>{const n=$('text54');if(n.value&&!allowReturn())return;n.value=suggestions[i];n.focus();dirty=true},
+     ask54:()=>send(form('ask')),contact54:()=>previewSend('contact'),share54:()=>previewSend('share'),
+     follow54:()=>previewSend('follow'),cancel54:cancel,send54:()=>send(preview),refresh54:refresh
+   }}
+ })()
+
  function show(name,body){
+   if(!ticket||page==="support54"&&name!==page)support54.clear()
+   if(!ticket||page==='members55'&&name!==page)clearMembers55()
    const changed=page!==name
    const fromPane=page==='detail'
    page=name;toast();dirty=false
@@ -1063,7 +1543,7 @@
    if(!ticket){batch49=null;selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed&&name!=='detail'&&(!fromPane||name!==originPage))
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.20.0'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.25.1'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){
@@ -1075,12 +1555,14 @@
    if(name==='detail'||(changed&&name==='list'&&!chosen))drawVisual25()
    else stopVisual25()
  }
- function allowReturn(){return !dirty||confirm('填报内容还未提交。确定放弃修改并离开？')}
+ function allowReturn(){return !dirty||confirm(page==='members55'?'离开将放弃未提交的拒绝原因。确定离开？':page==='support54'?'还有未发送的内容，确定放弃？':'填报内容还未提交。确定放弃修改并离开？')}
  function leaveDetail(target=originPage,now=false){
    if(!now&&close45(()=>leaveDetail(target,true))){goingBack=target;return}
    const ax=scene45?matching45(scene45).indexOf(action45):-1
    const where=scroll45
    dirty=false
+   if(target==='members55'){chosen='';step=0;goingBack=false;return fetchMembers55().catch(e=>toast(e.message,true))}
+   if(target==='support54'){chosen='';step=0;goingBack=false;return support54.open()}
    if(target==='updates')updates();else list()
    if(target===originPage)window.scrollTo(where?.x||0,where?.y??originY)
    const actions=matching45(v)
@@ -1093,7 +1575,13 @@
  }
  function exitTo(target){
    if(page==='batch')return returnBatch49(target)
-   if(page!=='detail')return load(target)
+   if(page!=='detail'){
+     if(page==='members55'&&target!==page&&!allowReturn())return
+     if(page==='support54'&&(target===page||!allowReturn()))return
+     if(target==='members55')return fetchMembers55()
+     if(target==='support54')return support54.open()
+     return load(target)
+   }
    if(goingBack||!allowReturn())return
    if(history.state?.personalStep===step&&step){
      goingBack=target;history.back();return
@@ -1141,14 +1629,23 @@
  })
  window.addEventListener('beforeunload',e=>{if(dirty||busy&&(page==='detail'||page==='batch')){e.preventDefault();e.returnValue=''}})
  async function remote(body){
+   const endpoint=['activate','logout'].includes(body.op)?api:access55
+   if(body.op==='submit')body={...body,nonce:nonce55(body)}
    const revision=epoch
    let res,obj
    try{
-    res=await fetch(api,{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',cache:'no-store',signal:AbortSignal.timeout(22000)})
+    res=await fetch(endpoint,{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',cache:'no-store',signal:AbortSignal.timeout(22000)})
     obj=await res.json()
-   }catch{throw Error('连接中断，请检查网络。若刚提交，请先刷新任务确认结果。')}
+   }catch{throw Error(body.op==='register'?'未确认是否送达。请先用申请账号登录查询，或原样重试。':'连接中断，请检查网络。若刚提交，请先刷新任务确认结果。')}
    ensure(revision===epoch,'登录状态已变化，请重新登录。')
-   if(res.status===401&&ticket){reset();throw Error('登录已失效或访问已被收回，请重新登录。')}
+   if((res.status===401||res.status===403||obj?.error==='denied')&&ticket){reset();throw Error('登录已失效或访问已被收回，请重新登录。')}
+   if(body.op==='register'&&['invalid','bad_input'].includes(obj.error))throw Error('请核对公司全称、申请角色和对应申请码，并填写本人中文姓名。')
+   if(body.op==='submit'&&!res.ok&&['job_changed','stale'].includes(obj.error)&&page==='detail'){
+     const z=await remote({op:'list',ticket})
+     if(ticket&&page==='detail'&&Array.isArray(z.items)&&!z.items.some(t=>t.job===body.job)){
+       adopt(z);chosen='';selection.clear();step=0;goingBack=false;dirty=false;list()
+     }
+   }
    ensure(res.ok&&!obj.error,readable[obj.error]||'暂时无法完成操作，请稍后重试。')
    return obj
  }
@@ -1156,15 +1653,16 @@
  function signin(activate=false,id=''){
    if(!activate)invite=''
    const fields=activate?((invite?'':'<label>邀请链接或激活码<input required name="code" autocomplete="off" placeholder="粘贴负责人发来的链接"></label>')+'<label>设置个人密码<input name="password" type="password" required minlength="10" autocomplete="new-password" placeholder="至少 10 位"></label><label>再次输入密码<input type="password" required name="confirm" autocomplete="new-password"></label>'):
-    '<label>个人账号<input name="user" required value="'+esc(id)+'" autocapitalize="none" autocomplete="username" placeholder="请输入开通时的账号"></label><label>密码<input type="password" required name="password" autocomplete="current-password" placeholder="请输入个人密码"></label>'
-   show('login','<div class="hero"><div><h1>个人排期与填报</h1><p>在甘特图上查看任务、填报进度和工时。<br>需要调期时，随填报一起提交申请。</p>'+artwork+'</div><form class="panel" id="'+(activate?'activate':'login')+'"><h2>'+(activate?'激活账号':'账号登录')+'</h2><small>'+(activate?'仅使用负责人单独发给你的邀请。请勿使用公司账号密码。':'首次使用请先打开负责人发来的邀请链接。')+'</small>'+fields+'<button class="primary" type="submit">'+(activate?'设置密码并激活':'登录')+'</button><div class="row sp">'+btn(activate?'返回登录':'首次激活',activate?'signin':'activate','','bare')+'<small>'+(activate?'一人一号':'忘记密码请联系负责人')+'</small></div></form></div>')
+    '<label>登录名<input name="user" required value="'+esc(id)+'" autocapitalize="none" autocomplete="username" placeholder="中文名、带编号的中文名或原账号"></label><label>密码<input type="password" required name="password" autocomplete="current-password" placeholder="请输入个人密码"></label>'
+   show('login','<div class="hero"><div><h1>个人排期与填报</h1><p>在甘特图上查看任务、填报进度和工时。<br>需要调期时，随填报一起提交申请。</p>'+artwork+'</div><form class="panel" id="'+(activate?'activate':'login')+'"><h2>'+(activate?'激活账号':'账号登录')+'</h2><small>'+(activate?'仅使用负责人单独发给你的邀请。请勿使用公司账号密码。':'用中文名登录，重名请带四位编号。原账号照常使用。收到邀请请点「首次激活」。')+'</small>'+fields+'<button class="primary" type="submit">'+(activate?'设置密码并激活':'登录')+'</button><div class="row sp">'+btn(activate?'返回登录':'首次激活',activate?'signin':'activate','','bare')+(activate?'':btn('申请注册','register55','','bare'))+'<small>'+(activate?'一人一号':'忘记密码请联系负责人')+'</small></div></form></div>')
  }
  function reset(){
+   pm55=false;maker55='';retries55.clear()
    epoch++;ticket='';items=[];user='';expires=0;invite='';signin()
  }
  function adopt(z){
    ensure(Array.isArray(z.items)&&z.user,'没有收到完整的任务清单，请重试。')
-   items=z.items.sort((a,b)=>String(a.start||'9999').localeCompare(String(b.start||'9999')));user=z.user
+   items=authenticated55(z).sort((a,b)=>String(a.start||'9999').localeCompare(String(b.start||'9999')));user=z.user
  }
 
  const phase=t=>({pending:'待审核',approved:'已通过',rejected:'待修改',closed:'上次已关闭'})[t.last?.state]||'待填报'
@@ -1216,7 +1714,7 @@
      const cls=' class="day26'+(t.end===today?' now26':'')+(d===focus?' next26':'')+(warning?' alert26':'')+'"'
      return '<button type="button"'+cls+' title="'+esc(t.end+' '+name(t)+' · '+reason(t))+'" data-day26="'+d+'" aria-expanded="'+(d===pickDay26)+'" aria-controls="dateList26">'+text+'</button>'
    }).join('')
-   holder.innerHTML='<div class="nodeHead29"><b>我的关键需求节点</b><small>计划交付 · '+months.size+' 个月有安排</small></div><div class="dateRail26">'+nodes+'</div><div id="dateList26" hidden></div>'
+   holder.innerHTML='<div class="nodeHead29"><b>'+(pm55?'团队交付节点':'我的关键需求节点')+'</b><small>计划交付 · '+months.size+' 个月有安排</small></div><div class="dateRail26">'+nodes+'</div><div id="dateList26" hidden></div>'
    const rail=holder.querySelector('.dateRail26'),box=$('dateList26')
    function selectDay(){
      const selected=groups.get(pickDay26)||[]
@@ -1239,7 +1737,8 @@
    }
  }
  function chart(rows,receipt){
-   if(!items.length)return '<section class="panel">'+empty('暂无已分配的任务。请联系负责人发布，或稍后刷新。')+'</section>'
+   const items=scoped55()
+   if(!items.length)return '<section class="panel">'+empty(pm55?'暂无授权分段，请联系负责人核对授权和发布范围。':'暂无已分配的任务。请联系负责人发布，或稍后刷新。')+'</section>'
    const valid=items.filter(plan26)
    const min=valid.length?Math.min(...valid.map(t=>di(t.start))):0,end=valid.length?Math.max(...valid.map(t=>di(t.end)))+1:0,unit=Math.max(1,Math.ceil((end-min)/8)),len=8*unit
    const ticks=valid.length?Array.from({length:8},(_,i)=>'<b>'+iso(min+unit*i).slice(5).replace('-','/')+'</b>').join(''):''
@@ -1248,7 +1747,7 @@
    const marker=offset>=0&&offset<len?'<i class="today" aria-hidden="true" style="left:'+((offset+.5)*100/len)+'%"></i>':''
    const controls=[['','全部任务'],['catch49','需补报'],['todo','未填报'],['rejected','待修改'],['pending','待审核'],['approved','已通过'],['closed','上次已关闭']]
    const filter=items.length>=5||kind?'<select id="kind" aria-label="筛选任务状态">'+controls.map(([id,name])=>'<option value="'+id+'" '+(kind===id?'selected':'')+'>'+name+' ('+(id?items.filter(t=>matches49(t,id)):items).length+')</option>').join('')+'</select>':'<b>任务 / 计划日期</b>'
-   return '<section class="schedule" aria-label="我的甘特排期"><div class="grid axisRow"><div class="axis">'+filter+'</div><div class="scale">'+ticks+marker+'</div><div class="fact">已批进度 / 工时</div><div class="act">状态与填报</div></div>'+
+   return '<section class="schedule" aria-label="'+(pm55?'团队甘特排期':'我的甘特排期')+'"><div class="grid axisRow"><div class="axis">'+filter+'</div><div class="scale">'+ticks+marker+'</div><div class="fact">已批进度 / 工时</div><div class="act">状态与填报</div></div>'+
    (rows.map((t,i)=>{
      const pending=stateName(t)==='pending',revise=stateName(t)==='rejected'
      const title=esc(t.title),pct=currentProgress(t),dated=plan26(t),track=dated?(di(t.start)-min)*100/len:0,width=dated?(di(t.end)+1-di(t.start))*100/len:0
@@ -1262,6 +1761,7 @@
    '<footer class="chart-foot"><span>条长为计划日期 · 底线为已批进度 · 100% 仍需验收</span>'+(marker?'<span><i></i>今天 '+esc(today.slice(5).replace('-','/'))+'</span>':'')+'</footer></section>'
  }
  function queue26(){
+   const items=scoped55()
    const rows=items.filter(t=>matches49(t,kind))
    const rank=t=>({rejected:0,todo:1,pending:2,approved:3,closed:4})[stateName(t)]??5
    const due=(a,b)=>String(a.end||'9999').localeCompare(String(b.end||'9999'))
@@ -1270,6 +1770,7 @@
    return rows
  }
  function list(receipt){
+   const items=scoped55()
    lastDay49=day26()
    const rows=queue26()
    const total=items.reduce((s,t)=>s+Math.round((t.report?.hours||0)*100),0)/100
@@ -1278,7 +1779,8 @@
    const metrics='<div class="summary"><span>共 <b>'+items.length+'</b> 项</span>'+(parts.length?'<div class="distribution26" aria-hidden="true">'+distribution+'</div>':'')+parts.map(s=>'<button type="button" data-status26="'+s.id+'" aria-pressed="'+(s.id===kind)+'" style="--tone:'+s.color+'">'+s.label+' '+s.n+'</button>').join('')+'<span>已批累计 <b>'+total+'</b> 小时</span>'+batchLink49(rows)+'</div>'
    const order=items.length>1?'<select id="sort26" aria-label="任务排序">'+[['start','按开始日'],['end','交付日优先'],['action','待修改优先']].map(([id,label])=>'<option value="'+id+'" '+(sort26===id?'selected':'')+'>'+label+'</option>').join('')+'</select>':''
    const modes='<div class="layouts26" role="group" aria-label="首页排版">'+layouts26.map(([id,n])=>'<button type="button" data-layout26="'+id+'" aria-pressed="'+(layout26===id)+'">'+n+'</button>').join('')+'</div>'
-   show('list','<div class="row heading task-head"><h1>我的任务</h1>'+modes+order+btn('刷新','reload')+'</div><div id="work26" data-view26="'+layout26+'">'+metrics+'<section id="days26" aria-label="我的关键需求节点"></section>'+chart(rows,receipt)+'</div>')
+   show('list','<div class="row heading task-head"><h1>'+(pm55?'代理工作区':'我的任务')+'</h1>'+modes+order+btn('刷新','reload')+'</div>'+scopeBar55()+'<div id="work26" data-view26="'+layout26+'">'+metrics+'<section id="days26" aria-label="'+(pm55?'团队交付节点':'我的关键需求节点')+'"></section>'+chart(rows,receipt)+'</div>')
+   bind55()
    const center=dayStrip26(rows)
    center?.()
    const controls=v.querySelectorAll('[data-layout26]')
@@ -1295,28 +1797,30 @@
    if($('sort26'))$('sort26').onchange=ev=>{sort26=ev.target.value;list();$('sort26')?.focus({preventScroll:true});drawVisual25()}
    if($('kind'))$('kind').onchange=e=>{kind=e.target.value;list();$('kind')?.focus({preventScroll:true});drawVisual25()}
  }
- const details=(t,inline=false)=>t.last?'<div class="entry"><div class="row">'+(inline?'':badge(t))+'<small>'+esc(dateLabel(t.last.decided||t.last.submitted))+'</small></div><p>本次提交　'+info(t.last)+'　·　'+esc(t.last.start)+' 至 '+esc(t.last.end)+'</p><p class="note">'+esc(t.last.note)+'</p>'+(t.last.reason?'<p class="notice note">审核意见　'+esc(t.last.reason)+'</p>':'')+'</div>':''
+ const details=(t,inline=false)=>t.last?'<div class="entry"><div class="row">'+(inline?'':badge(t))+'<small>'+esc(dateLabel(t.last.decided||t.last.submitted))+'</small></div>'+identity55(t)+'<p>本次提交　'+info(t.last)+'　·　'+esc(t.last.start)+' 至 '+esc(t.last.end)+'</p><p class="note">'+esc(t.last.note)+'</p>'+(t.last.reason?'<p class="notice note">审核意见　'+esc(t.last.reason)+'</p>':'')+'</div>':''
  function updates(){
+   const items=scoped55()
    const rows=items.filter(t=>t.last).sort((a,b)=>Date.parse(b.last.decided||b.last.submitted)-Date.parse(a.last.decided||a.last.submitted))
    const groups=[['rejected','需要修改'],['pending','等待审核'],['done','已处理']].map(([state,label])=>{
      const group=rows.filter(t=>state==='done'?!['rejected','pending'].includes(stateName(t)):stateName(t)===state)
      return group.length?'<section class="updateGroup26 '+state+'"><h2>'+label+' <small>'+group.length+' 项</small></h2><div>'+group.map(t=>'<section class="panel"><div class="row"><div>'+itemTitle(t)+'</div>'+btn(state==='rejected'?'去修改':'查看任务','detail',t.job)+'</div><div class="progress26" aria-hidden="true"><i style="width:'+Math.min(100,Math.max(0,Number(t.last.progress)||0))+'%"></i></div>'+details(t)+'</section>').join('')+'</div></section>':''
    }).join('')
-   show('updates',lead('审核动态','每项任务显示最近一次提交，按处理状态分组。',btn('刷新','reload'))+(groups||empty('提交后可在这里查看审核进展。')))
+   show('updates',lead('审核动态','每项任务显示最近一次提交，按处理状态分组。',btn('刷新','reload'))+scopeBar55()+(groups||empty('提交后可在这里查看审核进展。')))
+   bind55()
  }
  const find=id=>{const t=items.find(x=>x.job===id);ensure(t,'任务已变更，请先刷新。');return t}
  function detail(id){
    const t=find(id),d=t.last?.state==='rejected'?t.last:t.report||{},moving=d.start&&(d.start!==t.start||d.end!==t.end)
-   const head='<div class="trail">'+btn('← 返回'+routeName(originPage),'back','','bare')+'<span>任务详情</span></div>'+lead(t.title,'')
+   const head='<div class="trail">'+btn('← 返回'+routeName(originPage),'back','','bare')+'<span>任务详情</span></div>'+lead(t.title,[pm55?'制作人　'+t.maker+'　·　本次代填　'+user:'',by55(t)].filter(Boolean).join('　·　'))
    const meter=currentProgress(t)?'<i class="approved25" aria-hidden="true" style="--fill:'+currentProgress(t)+'%"></i>':''
    const desc='<div class="row plan"><div><b>计划日期　'+esc(t.start)+' 至 '+esc(t.end)+'</b><small>'+(t.report?'已批　'+info(t.report):'暂无已批准的实报')+'</small></div>'+badge(t)+meter+'</div>'
    if(t.last?.state==='pending'){show('detail',head+'<section class="panel">'+desc+details(t,true)+'<p class="notice">已提交，等待审核。</p></section>');return}
    show('detail',head+'<form id="report" data-job="'+esc(id)+'" class="panel">'+desc+
    (t.last?.reason?'<p class="notice note">审核意见　'+esc(t.last.reason)+'</p>':'')+
-   '<div class="pair sp"><label>个人进度（%）<input required inputmode="numeric" type="number" name="progress" min="0" max="100" step="1" placeholder="0–100" value="'+(d.progress??'')+'"></label><label>累计实际工时（小时）<input required aria-describedby="effort26" inputmode="decimal" type="number" name="hours" min="0" max="9999" step="0.01" placeholder="例如 7.5" value="'+(d.hours??'')+'"></label></div><small id="effort26" aria-live="polite"></small>'+
+   '<div class="pair sp"><label>'+(pm55?'制作进度':'个人进度')+'（%）<input required inputmode="numeric" type="number" name="progress" min="0" max="100" step="1" placeholder="0–100" value="'+(d.progress??'')+'"></label><label>累计实际工时（小时）<input required aria-describedby="effort26" inputmode="decimal" type="number" name="hours" min="0" max="9999" step="0.01" placeholder="例如 7.5" value="'+(d.hours??'')+'"></label></div><small id="effort26" aria-live="polite"></small>'+
    '<label>问题说明 / 调期原因<textarea rows="4" name="note" maxlength="1200" placeholder="进展、需要协助的事项，或申请调期的原因">'+esc(d.note)+'</textarea></label>'+
    '<details '+(moving?'open':'')+'><summary>申请调整排期</summary><div class="pair sp"><label>开始日<input required type="date" name="start" value="'+esc(d.start||t.start)+'"></label><label>结束日（含）<input required type="date" name="end" value="'+esc(d.end||t.end)+'"></label></div><small>如需调期，请注明原因并保留原工作日数。</small></details>'+
-   '<div class="tools right sp">'+'<button class="primary" type="submit">提交审核</button></div></form>')
+   '<div class="tools right sp">'+'<button class="primary" type="submit">'+(pm55?'代填并提交审核':'提交审核')+'</button></div></form>')
  }
  async function load(target=page,quiet=false){
    const z=await remote({op:'list',ticket})
@@ -1329,11 +1833,13 @@
  }
  async function login(name,password){
    const z=await remote({op:'login',user:name.trim().toLowerCase(),password})
+   if(z.application)return state55(name.normalize('NFKC').trim().toLowerCase(),z.application)
    ensure(z.ticket,'请重新登录。');adopt(z)
-   ticket=z.ticket;expires=Date.now()+(Number(z.seconds)||3600)*1000;epoch++;list()
+   ticket=z.ticket;expires=Date.now()+(Number(z.seconds)||3600)*1000;epoch++;list();support54.tick()
  }
  async function submit(form){
    const x=Object.fromEntries(new FormData(form))
+   if(form.id==='register55')return apply55(form,x)
    if(form.id==='login')return login(x.user,x.password)
    if(form.id==='activate'){
     const code=invite||x.code.trim().split('#activate=').pop()
@@ -1361,7 +1867,7 @@
      z=await remote({op:'submit',ticket,job:t.job,revision:t.revision,...values,start:x.start,end:x.end,note:x.note.trim()})
      if(!form.isConnected)return
      const result=z?.items?.find(r=>r.job===t.job)
-     ensure(result?.last?.state==='pending'&&result.last.progress===values.progress&&result.last.hours===values.hours&&result.last.start===x.start&&result.last.end===x.end,'未能核对回执。请先检查审核动态，再决定是否重试。')
+     ensure(result?.last?.state==='pending'&&mine55(result.last)&&result.last.progress===values.progress&&result.last.hours===values.hours&&result.last.start===x.start&&result.last.end===x.end,'未能核对回执。请先检查审核动态，再决定是否重试。')
      adopt(z)
    }finally{
      form.removeAttribute('aria-busy');fields.forEach(f=>f.disabled=false)
@@ -1388,7 +1894,7 @@
    const marker=v.querySelector('.receipt26,.sent26')||next?.closest('.panel')
    if(marker)drawVisual25(marker)
  }
- const actions={...batchActions49,list:()=>exitTo('list'),updates:()=>exitTo('updates'),back:()=>exitTo(originPage),all:()=>{kind='';list()},reload:()=>load(),detail:openTask,activate:()=>signin(true),signin:()=>signin(),logout:()=>{if(!allowReturn())return;const token=ticket;reset();if(token)remote({op:'logout',ticket:token}).catch(()=>{})}}
+ const actions={...memberActions55,register55:newAccount55,back55:id=>signin(false,id),...support54.actions,...batchActions49,list:()=>exitTo('list'),updates:()=>exitTo('updates'),back:()=>exitTo(originPage),all:()=>{kind='';list()},reload:()=>load(),detail:openTask,activate:()=>signin(true),signin:()=>signin(),logout:()=>{if(!allowReturn())return;const token=ticket;reset();if(token)remote({op:'logout',ticket:token}).catch(()=>{})}}
  async function run(button,fn){
    if(busy)return
    busy=true;toast()
@@ -1402,6 +1908,9 @@
  function sweep(){
    if(busy||!ticket)return
    if(Date.now()>=expires){reset();toast('登录时间已到，请重新登录。',true);return}
+   if(!document.hidden&&['detail','batch'].includes(page))void reconcile55()
+   if(!document.hidden&&page==='members55')void fetchMembers55(true).catch(e=>toast(e.message,true))
+   if(!document.hidden&&['list','updates','support54'].includes(page))support54.tick()
    if(!document.hidden&&['list','updates'].includes(page))load(page,true).catch(e=>toast(e.message,true))
  }
  setInterval(sweep,30000)
