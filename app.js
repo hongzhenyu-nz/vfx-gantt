@@ -1550,7 +1550,7 @@
    if(!ticket){batch49=null;selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed&&name!=='detail'&&(!fromPane||name!==originPage))
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.26.0'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.26.4'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){
@@ -1658,10 +1658,11 @@
  }
  const artwork='<div class="art" aria-hidden="true">'+[[0,42],[29,49],[59,36],[12,42],[44,47]].map(([a,b])=>'<i style="margin-left:'+a+'%;width:'+b+'%"></i>').join('')+'</div>'
  function signin(activate=false,id=''){
+   activate=activate&&!!invite
    if(!activate)invite=''
-   const fields=activate?((invite?'':'<label>邀请链接或激活码<input required name="code" autocomplete="off" placeholder="粘贴负责人发来的链接"></label>')+'<label>设置个人密码<input name="password" type="password" required minlength="10" autocomplete="new-password" placeholder="至少 10 位"></label><label>再次输入密码<input type="password" required name="confirm" autocomplete="new-password"></label>'):
+   const fields=activate?('<label>设置个人密码<input name="password" type="password" required minlength="10" autocomplete="new-password" placeholder="至少 10 位"></label><label>再次输入密码<input type="password" required name="confirm" autocomplete="new-password"></label>'):
     '<label>登录名<input name="user" required value="'+esc(id)+'" autocapitalize="none" autocomplete="username" placeholder="中文名、带编号的中文名或原账号"></label><label>密码<input type="password" required name="password" autocomplete="current-password" placeholder="请输入个人密码"></label>'
-   show('login','<div class="hero"><div><h1>个人排期与填报</h1><p>在甘特图上查看任务、填报进度和工时。<br>需要调期时，随填报一起提交申请。</p>'+artwork+'</div><form class="panel" id="'+(activate?'activate':'login')+'"><h2>'+(activate?'激活账号':'账号登录')+'</h2><small>'+(activate?'仅使用负责人单独发给你的邀请。请勿使用公司账号密码。':'用中文名登录，重名请带四位编号。原账号照常使用。收到邀请请点「首次激活」。')+'</small>'+fields+'<button class="primary" type="submit">'+(activate?'设置密码并激活':'登录')+'</button><div class="row sp">'+btn(activate?'返回登录':'首次激活',activate?'signin':'activate','','bare')+(activate?'':btn('申请注册','register55','','bare'))+'<small>'+(activate?'一人一号':'忘记密码请联系负责人')+'</small></div></form></div>')
+   show('login','<div class="hero"><div><h1>个人排期与填报</h1><p>在甘特图上查看任务、填报进度和工时。<br>需要调期时，随填报一起提交申请。</p>'+artwork+'</div><form class="panel" id="'+(activate?'activate':'login')+'"><h2>'+(activate?'激活账号':'账号登录')+'</h2><small>'+(activate?'仅使用负责人单独发给你的邀请。请勿使用公司账号密码。':'用中文名登录，重名请带四位编号。原账号照常使用。')+'</small>'+fields+'<button class="primary" type="submit">'+(activate?'设置密码并激活':'登录')+'</button><div class="row sp">'+(activate?btn('返回登录','signin','','bare'):btn('申请注册','register55','','bare'))+'<small>'+(activate?'一人一号':'忘记密码请联系负责人')+'</small></div></form></div>')
  }
  function reset(){
    pm55=false;maker55='';retries55.clear()
@@ -1849,7 +1850,7 @@
    if(form.id==='register55')return apply55(form,x)
    if(form.id==='login')return login(x.user,x.password)
    if(form.id==='activate'){
-    const code=invite||x.code.trim().split('#activate=').pop()
+    const code=invite
     ensure(/^[0-9a-f]{64}$/.test(code),readable.invite)
     ensure(x.password===x.confirm,'两次输入的密码不一致。')
     ensure(new TextEncoder().encode(x.password).length<=72,readable.password)
@@ -1901,7 +1902,7 @@
    const marker=v.querySelector('.receipt26,.sent26')||next?.closest('.panel')
    if(marker)drawVisual25(marker)
  }
- const actions={...memberActions55,register55:newAccount55,back55:id=>signin(false,id),...support54.actions,...batchActions49,list:()=>exitTo('list'),updates:()=>exitTo('updates'),back:()=>exitTo(originPage),all:()=>{kind='';list()},reload:()=>load(),detail:openTask,activate:()=>signin(true),signin:()=>signin(),logout:()=>{if(!allowReturn())return;const token=ticket;reset();if(token)remote({op:'logout',ticket:token}).catch(()=>{})}}
+ const actions={...memberActions55,register55:newAccount55,back55:id=>signin(false,id),...support54.actions,...batchActions49,list:()=>exitTo('list'),updates:()=>exitTo('updates'),back:()=>exitTo(originPage),all:()=>{kind='';list()},reload:()=>load(),detail:openTask,signin:()=>signin(),logout:()=>{if(!allowReturn())return;const token=ticket;reset();if(token)remote({op:'logout',ticket:token}).catch(()=>{})}}
  async function run(button,fn){
    if(busy)return
    busy=true;toast()
