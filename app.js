@@ -647,7 +647,7 @@
  }
  function newAccount55(){
    if(ticket)return
-   const entry='<div class="hero join55"><div><h1>加入工作台</h1><p>制作成员请向本公司 PM 领取个人申请码。<br>外部 PM 请向负责人领取公司申请码。</p>'+artwork+'</div>'+
+   const entry='<div class="hero join55"><div><h1>加入工作台</h1><p>制作成员请向本公司 PM 领取个人申请码。<br>外部 PM 直接提交，负责人核实公司与管理范围。</p>'+artwork+'</div>'+
      '<form id="register55" class="panel" autocomplete="off"><div class="row"><h2>申请注册</h2>'+btn('返回登录','signin','','bare')+'</div>'+
      '<small>本人中文名就是登录名。遇到重名，系统会在姓名后加四位数字。</small>'+
      '<div class="fields55"><label>中文姓名<input name="name" required maxlength="40" placeholder="本人中文名，如李明"></label>'+
@@ -662,8 +662,15 @@
    const form=$('register55')
    const refresh=()=>{
      const pm=form.elements.role.value==='pm'
-     $('role55').textContent=pm?'由负责人审批，无需个人排期。':'请向本公司 PM 领取申请码，由 PM 核实身份。'
-     $('codeLabel55').textContent=pm?'公司申请码':'成员申请码'
+     $('role55').textContent=pm?'无需申请码。请填公司全称，由负责人核实并审批。':'请向本公司 PM 领取申请码，由 PM 核实身份。'
+     const code=form.elements.code
+     code.value=''
+     code.disabled=pm
+     code.required=!pm
+     code.closest('label').hidden=pm
+     code.closest('label').style.display=pm?'none':''
+     $('codeLabel55').textContent='成员申请码'
+     delete form.dataset.attempt
    }
    form.elements.role.onchange=refresh
    form.oninput=()=>{delete form.dataset.attempt}
@@ -685,18 +692,18 @@
      btn('返回登录','back55',userId,'primary')+'</section></div>')
  }
  async function apply55(form,x){
-   const name=x.name.normalize('NFKC').trim(),company=x.company.trim(),code=x.code.trim().toLowerCase()
+   const name=x.name.normalize('NFKC').trim(),company=x.company.trim(),code=(x.code||'').trim().toLowerCase()
    ensure(name&&name.length<=40&&company&&company.length<=80&&['member','pm'].includes(x.role),'请填写姓名、公司并选择角色。')
-   ensure(/^[a-f0-9]{32}$/.test(code),'请粘贴对应的 32 位申请码。')
+   if(x.role==='member')ensure(/^[a-f0-9]{32}$/.test(code),'请粘贴对应的 32 位申请码。')
    ensure(/^\p{Script=Han}+(?:·\p{Script=Han}+)*$/u.test(name),'请填写本人中文姓名，可包含间隔号「·」，无需自行加编号。')
    ensure(x.password===x.confirm,'两次输入的密码不一致。')
-   ensure(x.password.length>=10&&new TextEncoder().encode(x.password).length<=72,readable.password)
+   ensure(Array.from(x.password).length>=10&&new TextEncoder().encode(x.password).length<=72,readable.password)
    const nonce=form.dataset.attempt||uuid55()
    form.dataset.attempt=nonce
    const fields=[...form.elements].filter(el=>!el.disabled)
    fields.forEach(el=>el.disabled=true)
    try{
-     const a=await remote({op:'register',password:x.password,name,company,code,role:x.role,nonce})
+     const a=await remote({op:'register',password:x.password,name,company,...(x.role==='member'?{code}:{}),role:x.role,nonce})
      ensure(a.accepted===true&&typeof a.user==='string'&&a.user,'未确认申请结果，请原样重试以取回登录名。')
      if(form.isConnected)state55(a.user,{state:'pending'})
    }finally{
@@ -1543,7 +1550,7 @@
    if(!ticket){batch49=null;selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed&&name!=='detail'&&(!fromPane||name!==originPage))
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.25.1'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.26.0'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){
@@ -1639,7 +1646,7 @@
    }catch{throw Error(body.op==='register'?'未确认是否送达。请先用申请账号登录查询，或原样重试。':'连接中断，请检查网络。若刚提交，请先刷新任务确认结果。')}
    ensure(revision===epoch,'登录状态已变化，请重新登录。')
    if((res.status===401||res.status===403||obj?.error==='denied')&&ticket){reset();throw Error('登录已失效或访问已被收回，请重新登录。')}
-   if(body.op==='register'&&['invalid','bad_input'].includes(obj.error))throw Error('请核对公司全称、申请角色和对应申请码，并填写本人中文姓名。')
+   if(body.op==='register'&&['invalid','bad_input'].includes(obj.error))throw Error(body.role==='pm'?'请核对本人中文姓名和公司全称，刷新页面后再试。':'请核对本人中文姓名、公司全称和 PM 私发的成员申请码。')
    if(body.op==='submit'&&!res.ok&&['job_changed','stale'].includes(obj.error)&&page==='detail'){
      const z=await remote({op:'list',ticket})
      if(ticket&&page==='detail'&&Array.isArray(z.items)&&!z.items.some(t=>t.job===body.job)){
