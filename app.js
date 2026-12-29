@@ -572,7 +572,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    const num=n=>Math.round(100*n)/100
    const time=(s,e)=>s+' 至 '+e
    const plan=(p,s,e)=>title(p)+'　'+time(s,e)
-   const type=t=>t.published?'已发布':t.order?'已下达，待分派':'未下达'
+   const type=t=>t.published?'已发布':t.order?'已下达':people.get(t.person)?.user?'关联同步':'待关联'
    const reason=t=>t.pending?'已有待审批调整，审批前仍执行原排期。':t.blocked
    const meta=t=>[type(t),t.pending?'待审批':t.blocked?'不可调整':t.lock?'锁定':'',t.due?'交付节点 '+t.due:'未设交付节点'].filter(Boolean).join(' · ')
    function clear(){
@@ -673,14 +673,14 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        (conflicts?'<strong>超载 '+conflicts+' 人日</strong>':'<span>无超载</span>')+'</div>'+
        '<div id="gantt66" role="region" aria-label="基地人员与日期" tabindex="0" style="--days66:'+ticks.length+'"><div class="canvas66">'+
        '<div class="scale66"><div class="name66">制作人 / 负荷</div><div class="dates66">'+header+'</div></div>'+body+'</div></div>'+
-       '<div class="legend66"><span>已发布</span><span>已下达</span><span>未下达</span><span>锁定或待批</span><span>只读</span></div>'+
+       '<div class="legend66"><span>已发布</span><span>已下达</span><span>关联同步 / 待关联</span><span>锁定或待批</span><span>只读</span></div>'+
        '<small>按'+(typeof window.calendarWork66==='function'?'工作日历':'周一至周五')+'估算每日投入，超过 1 人天标红。点任务条可精确调整日期和制作人，拖动后先预览再确认。</small>'+
-       '<small>常规调整确认后直接生效。锁定任务或超过交付节点需负责人审批。未下达任务仅显示代称。</small>'
+       '<small>常规调整确认后直接生效。锁定任务或超过交付节点需负责人审批。无对外名时以代号核对。</small>'
    }
    function render(preserve=false){
      const y=scrollY,x=$('gantt66')?.scrollLeft||0,top=$('gantt66')?.scrollTop||0
      finishDrag();editor=null
-     view(head(data.company+'　·　在岗基地人员　·　调整排期不会发布任务')+
+     view(head(data.company+'　·　在岗基地人员　·　已关联成员自动同步可外发排期')+
        '<div id="slot68"></div><section class="panel" id="planner66">'+controls()+chart()+'</section><div id="slot66"></div>'+history())
      const gantt=$('gantt66')
      if(preserve){scrollTo(0,y);gantt.scrollLeft=x;gantt.scrollTop=top}
@@ -813,7 +813,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        (note?'<p id="effect66">不可调整　'+esc(note)+'</p>':
        '<div class="fields66"><label>排期制作人<select id="target66">'+choices+'</select></label>'+
          dateInput('开始日期','start66',next?.start||t.start)+dateInput('结束日期（含）','end66',next?.end||t.end)+'</div>'+
-       (t.published?'<small>已发布的任务只能转给已关联账号的制作人。</small>':'<small>确认调整只更新排期。需要换人时，请先完成调整，再单独发单。</small>')+
+       (t.published?'<small>已发布的任务只能转给已关联账号的制作人。</small>':'<small>正式排期生效后自动同步到已关联成员的工作台。换人后原成员不再可见。</small>')+
        '<div id="effect66" aria-live="polite"></div>'+
        '<label><span id="reasonLabel66">调整理由</span><textarea id="reason66" rows="2" maxlength="300" placeholder="请勿填写敏感信息"></textarea></label>'+
        '<div class="buttons66 editButtons66">'+btn('取消','cancel66')+btn('确认调整','save66','','primary')+'</div>'+outgoing67(t))+'</section>'
@@ -853,7 +853,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      const issue=$('editor66').querySelector('[data-key=issue67]')
      if(issue){
        issue.disabled=!!(p.error||p.changed||reason.value.trim())
-       $('hint67').textContent=issue.disabled?'请先确认调整，或还原日期、制作人并清空调整理由。':'只向当前制作人发单，名称将对制作成员可见。'
+       $('hint67').textContent=issue.disabled?'请先确认调整，或还原日期、制作人并清空调整理由。':'通常无需再发单。需要单独指定对外名时，可向当前制作人发单。'
      }
      $('effect66').innerHTML=p.error?'<strong>'+esc(p.error)+'</strong>':
        '<b>调整后　'+esc(p.after)+'</b><div class="'+(p.approval?'warn66':'ok66')+'">'+esc(p.why)+'</div>'+
@@ -982,7 +982,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    function outgoing67(t){
      if(t.published)return ''
      if(t.order)return '<div class="issue67">已有下达记录。'+btn('到公司排期与分派','dispatch65')+'</div>'
-     if(!t.canIssue)return '<div class="issue67"><small>'+(!people.get(t.person).user?'请先到「成员管理 → 基地归属」核对并关联制作账号。':'该分段暂不可发单，请核对锁定、交付节点、历史下达及外发范围。')+'</small></div>'
+     if(!t.canIssue)return '<div class="issue67"><small>'+(!people.get(t.person).user?'请先到「成员管理 → 基地归属」核对并关联制作账号。':'请核对外发范围。已关联的可外发排期自动同步，无需重复发单。')+'</small></div>'
      return '<div class="issue67"><label>对外任务名<input id="title67" maxlength="100" autocomplete="off" placeholder="填写制作人能识别的名称，勿含内部信息"><small id="hint67"></small></label>'+btn('发给制作成员','issue67','','primary')+'</div>'
    }
    async function issue67(){
@@ -1038,7 +1038,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        }
        selection.clear();maker55=kind=pickDay26=pickJob26=''
        render()
-       toast(state==='pending'?'已提交审批，原排期保持不变。请在「调整记录」查看结果。':'正式排期已更新。'+(t.published?'可在「代理工作区」查看最新日期。':'未向制作成员发布任务。'))
+       toast(state==='pending'?'已提交审批，原排期保持不变。请在「调整记录」查看结果。':'正式排期已更新。'+(t.published?'可在「代理工作区」查看最新日期。':'已关联成员可自动查看有效排期。'))
      }catch(e){
        if(ok())failed(e.message+' 请先刷新核对调整记录，避免重复提交。')
        if(session===epoch||!ticket)throw e
@@ -1079,11 +1079,11 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
            choices+='<div class="claim73"><b>未归属人员 · 可认领</b><p>仅显示与此账号唯一匹配的在岗基地人员。'+(pending?'确认后将办结原申请，无需重提。':'无需提供历史任务。')+'</p>'+
              '<label for="person73_'+i+'">选择未归属人员</label><select id="person73_'+i+'"><option value="">请选择本人档案</option><option value="yes">'+esc(m.label)+' · 基地 · 未归属</option></select>'+
              '<label class="accept73"><input type="checkbox" id="agree73_'+i+'"><span>我已核对本人及完整登录名「'+esc(a.user)+'」，确认其归属「'+esc(company)+'」，并对本次认领负责。</span></label>'+
-             '<div class="row"><small>认领后可管理有效排期。旧任务不会自动下达，负责人将收到站内通知。</small>'+btn('认领并关联','claim73',String(i),'primary')+'</div></div>'
+             '<div class="row"><small>认领后，本人可外发排期自动同步到「我的任务」，已完成的只读。无需再次发单。负责人将收到站内通知。</small>'+btn('认领并关联','claim73',String(i),'primary')+'</div></div>'
          }else if(m){
            choices+='<div class="set67 choice72"><div><b>已匹配 1 位本公司人员</b><small>'+esc(sources72[m.via])+(pending?' · 直接办结原申请':'')+'</small>'+
              '<label for="person72_'+i+'">匹配人员</label><select id="person72_'+i+'"><option value="">请选择本人档案</option><option value="yes">'+esc(m.label+' · '+company)+'</option></select></div>'+
-             btn('确认关联','bind72',String(i),'primary')+'</div><small>请核对本人和登录名。确认后公司 PM 可管理有效排期，旧任务不会自动下达。</small>'
+             btn('确认关联','bind72',String(i),'primary')+'</div><small>请核对本人和登录名。确认后公司 PM 可管理有效排期，成员自动看到本人可外发排期，已完成只读。</small>'
          }else{
            choices+='<div class="set67"><div><b>暂无可直接关联的人员</b><small>未找到可安全关联的唯一档案。'+(pending?'原申请已保留，可在这里继续核实。':'可用两项原排期核实旧档。')+'</small></div></div>'
            if(a.state==='open')choices+='<div class="set67"><div><b>首次加入基地</b><small>仅限没有旧档的新人，创建后不继承历史排期。</small></div>'+action('new')+'</div>'
@@ -1153,7 +1153,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      ensure(m&&claim===(m.via==='unclaimed')&&$((claim?'person73_':'person72_')+i)?.value==='yes','请先选择匹配人员，并核对本人身份。')
      if(claim)ensure($('agree73_'+i).checked,'请先勾选确认本人、完整登录名和公司归属。')
      if(!confirm([claim?'确认认领这名未归属人员并关联账号？':'确认是本人并关联旧档？',model.company+' · '+m.label,'登录名　'+a.user,claim?'我已核对本人及公司，愿意承担本次认领责任。':sources72[m.via],
-       '确认后公司 PM 可维护有效排期，原有新单和已批填报保留。历史任务不会自动下达。负责人将收到站内通知。'].join('\n')))return
+       '确认后公司 PM 可维护有效排期，原有新单和已批填报保留。本人可外发的新旧排期自动同步，已完成只读。负责人将收到站内通知。'].join('\n')))return
      const cmd={op:claim?'claim73':'bind72',...(claim?{accept:true,login:a.user}:{}),app:a.app,appRev:a.appRev,token:m.token,confirm:true},key=JSON.stringify(cmd)
      if(!attempts64.has(key))attempts64.set(key,uuid55())
      const n=++revision55,session=epoch
@@ -1189,7 +1189,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      if(bind){
        const proof=proofs.get(el)
        ensure(proof&&$('same71')?.checked,'请先确认本人和公司归属。')
-       if(!confirm(['确认将旧档关联到以下制作账号？',model.company,a.name+' · 登录名 '+a.user,'公司 PM 可管理此人排期。保留已有新单和填报，不会自动下达历史任务。负责人将收到站内通知。'].join('\n')))return
+       if(!confirm(['确认将旧档关联到以下制作账号？',model.company,a.name+' · 登录名 '+a.user,'公司 PM 可管理此人排期。保留已有新单和填报，成员自动看到可外发排期，已完成只读。负责人将收到站内通知。'].join('\n')))return
        Object.assign(cmd,proof,{confirm:true})
      }else{
        for(const j of [0,1]){
@@ -1212,7 +1212,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
          el.querySelector('.result71').textContent=r.limited?'核对次数已达上限，请 30 分钟后再试。':'未能唯一核实。请检查原始记录。资料不足或有冲突时请联系负责人，原状态保留。'
        }else{
          proofs.set(el,{proof:r.proof,nonce:uuid55()})
-         el.innerHTML='<div class="proof71"><b>两项排期已匹配同一份旧档</b><p>'+esc(model.company+'　·　'+a.name+'　·　登录名 '+a.user)+'</p><p>关联后可管理有效排期，保留新单和已批填报。历史任务不会自动下达。请在 10 分钟内确认。</p>'+
+         el.innerHTML='<div class="proof71"><b>两项排期已匹配同一份旧档</b><p>'+esc(model.company+'　·　'+a.name+'　·　登录名 '+a.user)+'</p><p>关联后可管理有效排期，保留新单和已批填报。本人可外发的新旧排期自动同步，已完成只读。请在 10 分钟内确认。</p>'+
            '<label class="same71"><input type="checkbox" id="same71">我已确认是本人，且归属本公司</label><div class="row">'+btn('重新核对','proof71',i)+btn('确认关联','bind71',i,'primary')+'</div></div>'
          el.scrollIntoView({block:'nearest'})
        }
@@ -1721,10 +1721,10 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      if(before!==epoch||!ticket||busy||!['detail','batch'].includes(page))return
      if(!Array.isArray(z.items))return
      const current=new Map(z.items.map(t=>[t.job,t]))
-     if(user===z.user&&pm55===(z.role==='pm')&&items.every(t=>current.has(t.job)&&(!pm55||current.get(t.job).maker===t.maker)))return
+     if(user===z.user&&pm55===(z.role==='pm')&&items.every(t=>current.has(t.job)&&(page!=='detail'||chosen!==t.job||current.get(t.job).revision===t.revision)&&(!pm55||current.get(t.job).maker===t.maker)))return
      adopt(z);batch49=null;chosen='';selection.clear();step=0;dirty=false;goingBack=false
      list()
-     toast('部分授权已变化，已关闭原填报内容。请核对最新任务。',true)
+     toast('排期、审核或授权已变化，已关闭旧填报页。请核对最新任务。',true)
    }catch(e){if(before===epoch||!ticket)toast(e.message,true)}
    finally{checking55=false}
  }
@@ -2356,7 +2356,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        '<textarea id="text54" rows="'+(fresh?4:3)+'" autocomplete="off" maxlength="1000" aria-describedby="hint54" placeholder="'+(fresh?'描述你遇到的问题，也可以提出建议':'写下要发给负责人的补充内容')+'"></textarea>'+
        '<small id="hint54">请勿填写密码、激活码、网址、个人信息或项目机密。</small>'+
        (fresh?(pm55?'<small id="pmHelp55">此对话仅使用你的 PM 账号。添加成员请到「成员管理」，请勿将申请码或成员隐私发到这里。</small>':'<label for="job54">关联分段 <small>选填</small></label><select id="job54"><option value="">不关联分段</option>'+
-         items.map(t=>'<option value="'+esc(t.job)+'">'+esc(t.title)+' · '+esc(t.start)+' 至 '+esc(t.end)+'</option>').join('')+'</select>')+
+         items.filter(t=>!t.sync74).map(t=>'<option value="'+esc(t.job)+'">'+esc(t.title)+' · '+esc(t.start)+' 至 '+esc(t.end)+'</option>').join('')+'</select>')+
          buttons(btn('直接联系负责人','contact54')+btn('提问','ask54','','primary')):
          buttons(btn('预览追问','follow54','','primary')))
    }
@@ -2519,7 +2519,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    if(!ticket){batch49=null;selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed&&name!=='detail'&&(!fromPane||name!==originPage))
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.37.0'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.38.0'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){
@@ -2660,9 +2660,21 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
  }
  function reset(){
    pm55=false;maker55='';retries55.clear()
-   epoch++;ticket='';items=[];user='';expires=0;invite='';signin()
+   epoch++;ticket='';items=[];completed74=[];refresh74++;user='';expires=0;invite='';signin()
  }
+ let completed74=[],refresh74=0
+ function archive74(){
+   if(pm55)return ''
+   const rows=completed74.map(t=>{
+     const data=t.report&&Number.isFinite(t.report.hours)?'<span>已批 '+esc(t.report.hours)+' h</span>':''
+     return '<li data-sync74="history"><strong>'+esc(t.title)+'</strong><time>'+esc(t.start)+' 至 '+esc(t.end)+'</time>'+data+'<small>已完成 · 只读</small></li>'
+   }).join('')
+   return '<div class="sync74"><span>本人可外发排期自动同步。页面打开时每 30 秒检查一次，切回时更新。过期未完成仍可补报。</span>'+
+     (rows?'<details id="history74"><summary>已完成历史 · '+completed74.length+' 项 <small>只读</small></summary><ul>'+rows+'</ul></details>':'')+'</div>'
+ }
+
  function adopt(z){
+   refresh74++;completed74=z.role==='member'&&Array.isArray(z.history74)?z.history74:[]
    ensure(Array.isArray(z.items)&&z.user,'没有收到完整的任务清单，请重试。')
    items=authenticated55(z).sort((a,b)=>String(a.start||'9999').localeCompare(String(b.start||'9999')));user=z.user
  }
@@ -2740,7 +2752,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
  }
  function chart(rows,receipt){
    const items=scoped55()
-   if(!items.length)return '<section class="panel">'+empty(pm55?'暂无本公司已发布的有效分段。':'暂无已分配的任务。请向本公司 PM 或负责人核对完整登录名和分派情况，或稍后刷新。')+'</section>'
+   if(!items.length)return '<section class="panel">'+empty(pm55?'暂无本公司已发布的有效分段。':'暂无可填报任务。请向本公司 PM 核对登录名和基地归属，关联后有效排期会自动出现。')+'</section>'
    const valid=items.filter(plan26)
    const min=valid.length?Math.min(...valid.map(t=>di(t.start))):0,end=valid.length?Math.max(...valid.map(t=>di(t.end)))+1:0,unit=Math.max(1,Math.ceil((end-min)/8)),len=8*unit
    const ticks=valid.length?Array.from({length:8},(_,i)=>'<b>'+iso(min+unit*i).slice(5).replace('-','/')+'</b>').join(''):''
@@ -2754,7 +2766,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      const pending=stateName(t)==='pending',revise=stateName(t)==='rejected'
      const title=esc(t.title),pct=currentProgress(t),dated=plan26(t),track=dated?(di(t.start)-min)*100/len:0,width=dated?(di(t.end)+1-di(t.start))*100/len:0
      const cmd=pending?'查看':revise?'修改':needs49(t)?'补报':t.report?'更新':'填报'
-     return (receipt?.at===i?receipt.line:'')+'<div data-due26="'+(valid26(t.end)?t.end:'')+'" class="grid item'+(receipt?.job===t.job?' sent26':'')+(pickJob26===t.job?' picked26':'')+'"><div class="axis"><button class="job" type="button" data-key="detail" data-ref="'+esc(t.job)+'">'+title+'</button><small>'+(dated?t.start+' 至 '+t.end:'计划日期待核对')+'</small></div>'+
+     return (receipt?.at===i?receipt.line:'')+'<div data-sync74="'+(t.sync74?'auto':'issued')+'" data-due26="'+(valid26(t.end)?t.end:'')+'" class="grid item'+(receipt?.job===t.job?' sent26':'')+(pickJob26===t.job?' picked26':'')+'"><div class="axis"><button class="job" type="button" data-key="detail" data-ref="'+esc(t.job)+'">'+title+'</button><small>'+(t.sync74?'<span class="sync74Tag">同步 · </span>':'')+(dated?t.start+' 至 '+t.end:'计划日期待核对')+'</small></div>'+
       (dated?'<div class="lane">'+marker+'<button type="button" class="strip '+(width<10?'short ':'')+(t.report?'confirmed ':'')+(pending?'pending':revise?'revise':pct===100?'finished':'')+'" title="'+title+' · '+cmd+'" aria-label="'+title+'，'+cmd+'" tabindex="-1" data-key="detail" data-ref="'+esc(t.job)+'" style="left:'+track+'%;width:'+width+'%;--fill:'+pct+'%"><i class="track25" aria-hidden="true">'+(pct?'<i class="approved25"></i>':'')+'<i class="shine25"></i></i><b>'+title+'</b></button></div>':'<div class="lane"></div>')+
       '<div class="fact'+(t.report?' reported':'')+'">'+(t.report?'<strong>'+pct+'%</strong><span>'+esc(t.report.hours)+' h</span>':'<small>'+(pending?'待审 · 暂无已批':'暂无实报')+'</small>')+'</div>'+
       '<div class="act">'+(needs49(t)&&!revise||!t.last?'<span class="tag state49" data-state49="'+(needs49(t)?t.end<today?'late':'due':'later')+'">'+tag49(t)+'</span>':badge(t))+btn(cmd,'detail',t.job,pending?'quiet':'text-action')+'</div></div>'
@@ -2782,7 +2794,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    const metrics='<div class="summary"><span>共 <b>'+items.length+'</b> 项</span>'+(parts.length?'<div class="distribution26" aria-hidden="true">'+distribution+'</div>':'')+parts.map(s=>'<button type="button" data-status26="'+s.id+'" aria-pressed="'+(s.id===kind)+'" style="--tone:'+s.color+'">'+s.label+' '+s.n+'</button>').join('')+'<span>已批累计 <b>'+total+'</b> 小时</span>'+batchLink49(rows)+'</div>'
    const order=items.length>1?'<select id="sort26" aria-label="任务排序">'+[['start','按开始日'],['end','交付日优先'],['action','待修改优先']].map(([id,label])=>'<option value="'+id+'" '+(sort26===id?'selected':'')+'>'+label+'</option>').join('')+'</select>':''
    const modes='<div class="layouts26" role="group" aria-label="首页排版">'+layouts26.map(([id,n])=>'<button type="button" data-layout26="'+id+'" aria-pressed="'+(layout26===id)+'">'+n+'</button>').join('')+'</div>'
-   show('list','<div class="row heading task-head"><h1>'+(pm55?'代理工作区':'我的任务')+'</h1>'+modes+order+btn('刷新','reload')+'</div>'+scopeBar55()+'<div id="work26" data-view26="'+layout26+'">'+metrics+'<section id="days26" aria-label="'+(pm55?'团队交付节点':'我的关键需求节点')+'"></section>'+chart(rows,receipt)+'</div>')
+   show('list','<div class="row heading task-head"><h1>'+(pm55?'代理工作区':'我的任务')+'</h1>'+modes+order+btn('刷新','reload')+'</div>'+scopeBar55()+archive74()+'<div id="work26" data-view26="'+layout26+'">'+metrics+'<section id="days26" aria-label="'+(pm55?'团队交付节点':'我的关键需求节点')+'"></section>'+chart(rows,receipt)+'</div>')
    bind55()
    const center=dayStrip26(rows)
    center?.()
@@ -2826,13 +2838,14 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    '<div class="tools right sp">'+'<button class="primary" type="submit">'+(pm55?'代填并提交审核':'提交审核')+'</button></div></form>')
  }
  async function load(target=page,quiet=false){
+   const turn=++refresh74,keep=$('history74')?.open
    const z=await remote({op:'list',ticket})
-   if(quiet&&(busy||page!==target||!ticket||page==='detail'||page==='batch'))return
-   const before=JSON.stringify(items);adopt(z)
-   if(quiet&&JSON.stringify(items)===before&&(target!=='list'||lastDay49===day26()))return
+   if(quiet&&(turn!==refresh74||busy||page!==target||!ticket||page==='detail'||page==='batch'))return
+   const before=JSON.stringify([items,completed74]);adopt(z)
+   if(quiet&&JSON.stringify([items,completed74])===before&&(target!=='list'||lastDay49===day26()))return
    const y=scrollY
    if(target==='updates')updates();else list()
-   if(quiet)scrollTo(0,y)
+   if(quiet){if(keep&&$('history74'))$('history74').open=true;scrollTo(0,y)}
  }
  async function login(name,password){
    const z=await remote({op:'login',user:name.trim().toLowerCase(),password})

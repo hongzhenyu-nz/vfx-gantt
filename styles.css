@@ -1,3 +1,6 @@
+.sync74{margin:10px 0 14px;font-size:13px;color:#526670;line-height:1.65}.sync74 details{background:#fff;border:1px solid #d9e3e5;border-radius:12px;margin-top:10px}.sync74 summary{cursor:pointer;padding:11px 16px;color:#234b51;font-weight:650}.sync74 summary small{margin-left:10px;color:#52727b}.sync74 ul{max-height:320px;overflow:auto;margin:0;list-style:none;padding:0 16px}.sync74 li{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid #e4ebec;padding:11px 0}.sync74 strong{flex:1;min-width:9em;overflow-wrap:anywhere;color:#223b42}.sync74 time{font-variant-numeric:tabular-nums}.sync74 li small{color:#486e61}.sync74Tag{font:inherit;color:#206864}
+@media(max-width:650px){.sync74 li{display:grid;grid-template-columns:1fr auto;gap:2px 8px}.sync74 time{grid-column:1/-1}.sync74 li small{grid-column:2;grid-row:1}.sync74 strong{min-width:0}.sync74 summary{padding:10px 12px}.sync74 ul{padding:0 12px}}
+
 /* Personal workspace, including the narrow-screen schedule. */
 :root{
  --bg:#f3f7f7;--paper:#fff;--ink:#152e35;--muted:#536e73;--line:#dce7e6;
