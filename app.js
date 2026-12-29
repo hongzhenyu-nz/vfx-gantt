@@ -680,7 +680,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    function render(preserve=false){
      const y=scrollY,x=$('gantt66')?.scrollLeft||0,top=$('gantt66')?.scrollTop||0
      finishDrag();editor=null
-     view(head(data.company+'　·　在岗基地人员　·　已关联成员自动同步可外发排期')+
+     view(head(data.company+'　·　在岗基地人员　·　可外发排期自动同步，代填请到「代理工作区」')+
        '<div id="slot68"></div><section class="panel" id="planner66">'+controls()+chart()+'</section><div id="slot66"></div>'+history())
      const gantt=$('gantt66')
      if(preserve){scrollTo(0,y);gantt.scrollLeft=x;gantt.scrollTop=top}
@@ -1038,7 +1038,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        }
        selection.clear();maker55=kind=pickDay26=pickJob26=''
        render()
-       toast(state==='pending'?'已提交审批，原排期保持不变。请在「调整记录」查看结果。':'正式排期已更新。'+(t.published?'可在「代理工作区」查看最新日期。':'已关联成员可自动查看有效排期。'))
+       toast(state==='pending'?'已提交审批，原排期保持不变。请在「调整记录」查看结果。':'正式排期已更新。'+(t.published?'可在「代理工作区」查看最新日期。':'已关联成员与 PM 的代理工作区自动同步。'))
      }catch(e){
        if(ok())failed(e.message+' 请先刷新核对调整记录，避免重复提交。')
        if(session===epoch||!ticket)throw e
@@ -1079,11 +1079,11 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
            choices+='<div class="claim73"><b>未归属人员 · 可认领</b><p>仅显示与此账号唯一匹配的在岗基地人员。'+(pending?'确认后将办结原申请，无需重提。':'无需提供历史任务。')+'</p>'+
              '<label for="person73_'+i+'">选择未归属人员</label><select id="person73_'+i+'"><option value="">请选择本人档案</option><option value="yes">'+esc(m.label)+' · 基地 · 未归属</option></select>'+
              '<label class="accept73"><input type="checkbox" id="agree73_'+i+'"><span>我已核对本人及完整登录名「'+esc(a.user)+'」，确认其归属「'+esc(company)+'」，并对本次认领负责。</span></label>'+
-             '<div class="row"><small>认领后，本人可外发排期自动同步到「我的任务」，已完成的只读。无需再次发单。负责人将收到站内通知。</small>'+btn('认领并关联','claim73',String(i),'primary')+'</div></div>'
+             '<div class="row"><small>认领后可外发排期自动同步到「代理工作区」和成员「我的任务」。未完可代填，已完成只读，无需另发单。负责人将收到站内通知。</small>'+btn('认领并关联','claim73',String(i),'primary')+'</div></div>'
          }else if(m){
            choices+='<div class="set67 choice72"><div><b>已匹配 1 位本公司人员</b><small>'+esc(sources72[m.via])+(pending?' · 直接办结原申请':'')+'</small>'+
              '<label for="person72_'+i+'">匹配人员</label><select id="person72_'+i+'"><option value="">请选择本人档案</option><option value="yes">'+esc(m.label+' · '+company)+'</option></select></div>'+
-             btn('确认关联','bind72',String(i),'primary')+'</div><small>请核对本人和登录名。确认后公司 PM 可管理有效排期，成员自动看到本人可外发排期，已完成只读。</small>'
+             btn('确认关联','bind72',String(i),'primary')+'</div><small>请核对本人和登录名。确认后公司 PM 可管理有效排期，PM 和成员自动看到可外发排期，未完可直接代填，已完成只读。</small>'
          }else{
            choices+='<div class="set67"><div><b>暂无可直接关联的人员</b><small>未找到可安全关联的唯一档案。'+(pending?'原申请已保留，可在这里继续核实。':'可用两项原排期核实旧档。')+'</small></div></div>'
            if(a.state==='open')choices+='<div class="set67"><div><b>首次加入基地</b><small>仅限没有旧档的新人，创建后不继承历史排期。</small></div>'+action('new')+'</div>'
@@ -1153,7 +1153,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      ensure(m&&claim===(m.via==='unclaimed')&&$((claim?'person73_':'person72_')+i)?.value==='yes','请先选择匹配人员，并核对本人身份。')
      if(claim)ensure($('agree73_'+i).checked,'请先勾选确认本人、完整登录名和公司归属。')
      if(!confirm([claim?'确认认领这名未归属人员并关联账号？':'确认是本人并关联旧档？',model.company+' · '+m.label,'登录名　'+a.user,claim?'我已核对本人及公司，愿意承担本次认领责任。':sources72[m.via],
-       '确认后公司 PM 可维护有效排期，原有新单和已批填报保留。本人可外发的新旧排期自动同步，已完成只读。负责人将收到站内通知。'].join('\n')))return
+       '确认后公司 PM 可维护有效排期，原有新单和已批填报保留。可外发排期自动同步，PM 可直接代填未完任务，已完成只读。负责人将收到站内通知。'].join('\n')))return
      const cmd={op:claim?'claim73':'bind72',...(claim?{accept:true,login:a.user}:{}),app:a.app,appRev:a.appRev,token:m.token,confirm:true},key=JSON.stringify(cmd)
      if(!attempts64.has(key))attempts64.set(key,uuid55())
      const n=++revision55,session=epoch
@@ -1189,7 +1189,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      if(bind){
        const proof=proofs.get(el)
        ensure(proof&&$('same71')?.checked,'请先确认本人和公司归属。')
-       if(!confirm(['确认将旧档关联到以下制作账号？',model.company,a.name+' · 登录名 '+a.user,'公司 PM 可管理此人排期。保留已有新单和填报，成员自动看到可外发排期，已完成只读。负责人将收到站内通知。'].join('\n')))return
+       if(!confirm(['确认将旧档关联到以下制作账号？',model.company,a.name+' · 登录名 '+a.user,'公司 PM 可管理此人排期。保留已有新单和填报，可外发排期自动同步给双方，未完可直接代填，已完成只读。负责人将收到站内通知。'].join('\n')))return
        Object.assign(cmd,proof,{confirm:true})
      }else{
        for(const j of [0,1]){
@@ -1212,7 +1212,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
          el.querySelector('.result71').textContent=r.limited?'核对次数已达上限，请 30 分钟后再试。':'未能唯一核实。请检查原始记录。资料不足或有冲突时请联系负责人，原状态保留。'
        }else{
          proofs.set(el,{proof:r.proof,nonce:uuid55()})
-         el.innerHTML='<div class="proof71"><b>两项排期已匹配同一份旧档</b><p>'+esc(model.company+'　·　'+a.name+'　·　登录名 '+a.user)+'</p><p>关联后可管理有效排期，保留新单和已批填报。本人可外发的新旧排期自动同步，已完成只读。请在 10 分钟内确认。</p>'+
+         el.innerHTML='<div class="proof71"><b>两项排期已匹配同一份旧档</b><p>'+esc(model.company+'　·　'+a.name+'　·　登录名 '+a.user)+'</p><p>关联后可管理有效排期，保留新单和已批填报。可外发排期自动同步，PM 可直接代填未完任务，已完成只读。请在 10 分钟内确认。</p>'+
            '<label class="same71"><input type="checkbox" id="same71">我已确认是本人，且归属本公司</label><div class="row">'+btn('重新核对','proof71',i)+btn('确认关联','bind71',i,'primary')+'</div></div>'
          el.scrollIntoView({block:'nearest'})
        }
@@ -1238,12 +1238,12 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
  const dispatchEntry65='<button id="dispatchEntry65" type="button" data-key="dispatch65">公司排期与分派</button>'+scheduleEntry66
  function firstSteps64(){
    show('list',lead('代理工作区','外部 PM　'+user,btn('刷新','reload'))+
-    '<section class="panel welcome64"><div><small>公司协作</small><h2>安排基地排期，管理成员与分派</h2>'+
-    '<p>在「管理成员」确认本人申请后，即可进入「基地甘特」排期并下达。</p></div>'+
+    '<section class="panel welcome64"><div><small>公司协作</small><h2>关联成员，查看排期和代填工时</h2>'+
+    '<p>确认申请后，到「成员管理 → 基地归属」关联本人。可外发排期会自动同步到这里，无需另发单。</p></div>'+
     '<div class="entry65"><button id="start64" type="button" data-key="start64">管理成员</button>'+dispatchEntry65+'</div>'+
     '<ol><li><b>添加成员</b><small>填写成员本人的中文姓名，生成个人申请码。</small></li>'+
     '<li><b>确认申请</b><small>私发申请码及公司全称，等对方注册后核实身份。</small></li>'+
-    '<li><b>分派任务</b><small>在「基地甘特」点「新建并下达」，可选关联大需求。</small></li></ol></section>')
+    '<li><b>核对基地归属</b><small>已有排期在这里代填。改期或新建任务请进「基地甘特」。</small></li></ol></section>')
  }
  function draft64(){
    const notes=new Map()
@@ -1682,7 +1682,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    }
    ensure((z.role===undefined||z.role==='member'||pm)&&(!pm||z.items.every(t=>typeof t.maker==='string'&&t.maker.trim())),'没有收到完整的授权信息。')
    pm55=pm
-   if(maker55&&!z.items.some(t=>t.maker===maker55)){
+   if(maker55&&![...z.items,...completed74].some(t=>t.maker===maker55)){
      maker55='';kind='';pickDay26=pickJob26=''
    }
    for(const key of retries55.keys())if(!z.items.some(t=>t.job===key))retries55.delete(key)
@@ -1698,9 +1698,9 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
  function scopeBar55(){
    if(!pm55)return ''
    const group=new Map()
-   for(const t of items)group.set(t.maker,1+(group.get(t.maker)||0))
+   for(const t of [...items,...completed74])group.set(t.maker,1+(group.get(t.maker)||0))
    const choices=[...group].sort(([a],[b])=>a.localeCompare(b)).map(([maker,n])=>'<option value="'+esc(maker)+'" '+(maker===maker55?'selected':'')+'>'+esc(maker)+'（'+n+'）</option>').join('')
-   return '<div class="pm55"><div><b>外部 PM　'+esc(user)+'</b><small>这里可代填本公司已发布分段，由负责人审核。日常调整基地排期请到「基地甘特」。</small></div>'+dispatchEntry65+
+   return '<div class="pm55"><div><b>外部 PM　'+esc(user)+'</b><small>选制作人，代填未完排期的工时和进度。与成员共用一份填报，由负责人审核。日常改期请到「基地甘特」。</small></div>'+dispatchEntry65+
      '<label>制作人<select id="maker55"><option value="">全部制作人（'+group.size+'）</option>'+choices+'</select></label></div>'
  }
  function bind55(){
@@ -2519,7 +2519,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    if(!ticket){batch49=null;selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed&&name!=='detail'&&(!fromPane||name!==originPage))
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.38.0'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.39.0'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){
@@ -2664,17 +2664,20 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
  }
  let completed74=[],refresh74=0
  function archive74(){
-   if(pm55)return ''
-   const rows=completed74.map(t=>{
-     const data=t.report&&Number.isFinite(t.report.hours)?'<span>已批 '+esc(t.report.hours)+' h</span>':''
-     return '<li data-sync74="history"><strong>'+esc(t.title)+'</strong><time>'+esc(t.start)+' 至 '+esc(t.end)+'</time>'+data+'<small>已完成 · 只读</small></li>'
+   const historyRows=completed74.filter(t=>!pm55||!maker55||t.maker===maker55)
+   const withHours=historyRows.filter(t=>Number.isFinite(t.report?.hours))
+   const historyTotal=withHours.reduce((n,t)=>n+Math.round(t.report.hours*100),0)/100
+   const caption=withHours.length?'已批 '+historyTotal+' h'+(historyRows.length>withHours.length?' · '+(historyRows.length-withHours.length)+' 项暂无记录':''):'暂无已批工时'
+   const rows=historyRows.map(t=>{
+     const data=t.report&&Number.isFinite(t.report.hours)?'<span>已批 '+esc(t.report.hours)+' h</span>':'<span>暂无已批工时</span>'
+     return '<li data-sync74="history"><strong>'+esc(pm55?t.maker+' · '+t.title:t.title)+'</strong><time>'+esc(t.start)+' 至 '+esc(t.end)+'</time>'+data+'<small>已完成 · 只读</small></li>'
    }).join('')
-   return '<div class="sync74"><span>本人可外发排期自动同步。页面打开时每 30 秒检查一次，切回时更新。过期未完成仍可补报。</span>'+
-     (rows?'<details id="history74"><summary>已完成历史 · '+completed74.length+' 项 <small>只读</small></summary><ul>'+rows+'</ul></details>':'')+'</div>'
+   return '<div class="sync74"><span>'+(pm55?'已关联成员的可外发排期自动同步，无需另发单。':'本人可外发排期自动同步。')+'前台每 30 秒检查一次，切回时更新。过期未完成仍可补报。</span>'+
+     (rows?'<details id="history74"><summary>已完成历史 · '+historyRows.length+' 项 <small>只读</small><span class="total75">'+caption+'</span></summary><ul>'+rows+'</ul></details>':'')+'</div>'
  }
 
  function adopt(z){
-   refresh74++;completed74=z.role==='member'&&Array.isArray(z.history74)?z.history74:[]
+   refresh74++;completed74=Array.isArray(z.history74)?z.history74:[]
    ensure(Array.isArray(z.items)&&z.user,'没有收到完整的任务清单，请重试。')
    items=authenticated55(z).sort((a,b)=>String(a.start||'9999').localeCompare(String(b.start||'9999')));user=z.user
  }
@@ -2752,7 +2755,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
  }
  function chart(rows,receipt){
    const items=scoped55()
-   if(!items.length)return '<section class="panel">'+empty(pm55?'暂无本公司已发布的有效分段。':'暂无可填报任务。请向本公司 PM 核对登录名和基地归属，关联后有效排期会自动出现。')+'</section>'
+   if(!items.length)return '<section class="panel">'+empty(pm55?'暂无可代填的未完排期。可查看已完成历史，或在「成员管理」核对基地归属。':'暂无可填报任务。请向本公司 PM 核对登录名和基地归属，关联后有效排期会自动出现。')+'</section>'
    const valid=items.filter(plan26)
    const min=valid.length?Math.min(...valid.map(t=>di(t.start))):0,end=valid.length?Math.max(...valid.map(t=>di(t.end)))+1:0,unit=Math.max(1,Math.ceil((end-min)/8)),len=8*unit
    const ticks=valid.length?Array.from({length:8},(_,i)=>'<b>'+iso(min+unit*i).slice(5).replace('-','/')+'</b>').join(''):''
@@ -2786,12 +2789,12 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
  function list(receipt){
    const items=scoped55()
    lastDay49=day26()
-   if(pm55&&!items.length)return firstSteps64()
+   if(pm55&&!items.length&&!completed74.length)return firstSteps64()
    const rows=queue26()
    const total=items.reduce((s,t)=>s+Math.round((t.report?.hours||0)*100),0)/100
    const parts=[['rejected','待修改','#b74611'],['todo','未填报','#d28b41'],['pending','待审核','#70839a'],['approved','已通过','#639078'],['closed','已关闭','#a6a598']].map(([id,label,color])=>({id,label,color,n:items.filter(t=>stateName(t)===id).length})).filter(q=>q.n)
    const distribution=parts.map(s=>'<i style="flex:'+s.n+';background:'+s.color+'"></i>').join('')
-   const metrics='<div class="summary"><span>共 <b>'+items.length+'</b> 项</span>'+(parts.length?'<div class="distribution26" aria-hidden="true">'+distribution+'</div>':'')+parts.map(s=>'<button type="button" data-status26="'+s.id+'" aria-pressed="'+(s.id===kind)+'" style="--tone:'+s.color+'">'+s.label+' '+s.n+'</button>').join('')+'<span>已批累计 <b>'+total+'</b> 小时</span>'+batchLink49(rows)+'</div>'
+   const metrics='<div class="summary"><span>共 <b>'+items.length+'</b> 项</span>'+(parts.length?'<div class="distribution26" aria-hidden="true">'+distribution+'</div>':'')+parts.map(s=>'<button type="button" data-status26="'+s.id+'" aria-pressed="'+(s.id===kind)+'" style="--tone:'+s.color+'">'+s.label+' '+s.n+'</button>').join('')+'<span data-hours75="active">未完任务 · '+(items.some(t=>Number.isFinite(t.report?.hours))?'已批累计 <b>'+total+'</b> 小时':'暂无已批工时')+'</span>'+batchLink49(rows)+'</div>'
    const order=items.length>1?'<select id="sort26" aria-label="任务排序">'+[['start','按开始日'],['end','交付日优先'],['action','待修改优先']].map(([id,label])=>'<option value="'+id+'" '+(sort26===id?'selected':'')+'>'+label+'</option>').join('')+'</select>':''
    const modes='<div class="layouts26" role="group" aria-label="首页排版">'+layouts26.map(([id,n])=>'<button type="button" data-layout26="'+id+'" aria-pressed="'+(layout26===id)+'">'+n+'</button>').join('')+'</div>'
    show('list','<div class="row heading task-head"><h1>'+(pm55?'代理工作区':'我的任务')+'</h1>'+modes+order+btn('刷新','reload')+'</div>'+scopeBar55()+archive74()+'<div id="work26" data-view26="'+layout26+'">'+metrics+'<section id="days26" aria-label="'+(pm55?'团队交付节点':'我的关键需求节点')+'"></section>'+chart(rows,receipt)+'</div>')
