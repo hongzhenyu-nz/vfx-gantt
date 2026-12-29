@@ -1135,6 +1135,10 @@ body[data-view=support54] .heading .tools54{flex:0 0 auto}
  #gantt66{--name66:125px;--min66:43px}
  #schedule66 .name66{padding-inline:9px}
 }
+#create68 .link69{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:12px;margin-top:10px}
+#create68 .link69 :is(input,select,label){min-width:0;max-width:100%;width:100%}
+#create68 #hint69{display:block;margin:6px 0 10px}
+@media(max-width:640px){#create68 .link69{grid-template-columns:minmax(0,1fr);gap:5px}}
 
 #create68,.sent68{margin-bottom:16px;overflow-wrap:anywhere;scroll-margin-top:76px}
 #create68 h2,#create68 h3{margin:0 0 5px}
