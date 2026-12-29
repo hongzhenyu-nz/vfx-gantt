@@ -1051,3 +1051,110 @@ body[data-view=support54] .heading .tools54{flex:0 0 auto}
  #dispatch65 .tools65{gap:6px}
  #dispatch65 .tools65 button{padding-inline:10px}
 }
+
+/* The date grid scrolls independently. Keep its person column and date scale in view. */
+#scheduleEntry66{min-height:40px;padding-inline:18px}
+#schedule66{--teal66:#177688;--blue66:#465fa7;--grey66:#646e83;--amber66:#94591a;--bad66:#b43439;--ok66:#09695b;--slate66:#6b6673;--grid66:color-mix(in srgb,var(--line) 75%,transparent);overflow-wrap:anywhere}
+:root[data-night=yes] #schedule66{--bad66:#ff9393;--ok66:#7dd5c7;--mist-warn:#edbc81}
+#schedule66 :is(.buttons66,.filters66,.facts66,.legend66,.delta66){display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+#schedule66 .heading>div{flex:1 1 250px}
+#schedule66 .heading>.buttons66{flex:0 1 auto}
+#schedule66 .panel{padding:clamp(13px,1.6vw,22px);margin:0 0 16px;scroll-margin-top:78px;min-width:0}
+#schedule66 :is(input,select,textarea){width:100%;min-width:0;max-width:100%;border:1px solid var(--line);padding:8px 10px;background:var(--paper);color:var(--ink);font-size:14px;line-height:1.5;font-weight:450;border-radius:7px;min-height:38px;margin:4px 0 0}
+#schedule66 :is(.buttons66 button,.fields66 select){min-height:38px}
+#schedule66 select{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#schedule66 .filters66{justify-content:space-between;gap:10px}
+#schedule66 .filters66 :is(select,input){margin:0;width:auto}
+#schedule66 #person66{width:172px}
+#schedule66 #jump66{width:210px}
+#schedule66 #days66{width:84px}
+#schedule66 .shift66{flex:0 1 auto}
+#schedule66 .facts66{gap:6px 18px;font-size:13px;margin-block:14px 9px;color:var(--muted)}
+.facts66 b{color:var(--ink)}
+.facts66 strong,#effect66 strong{color:var(--bad66)}
+#gantt66{--name66:clamp(124px,14vw,178px);--min66:46px;isolation:isolate;position:relative;max-width:100%;max-height:min(65dvh,760px);overflow:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;border:1px solid var(--line);border-radius:9px;background:var(--paper)}
+#gantt66 .canvas66{width:max(100%,calc(var(--name66) + var(--days66)*var(--min66)))}
+#gantt66 :is(.scale66,.person66){display:grid;grid-template-columns:var(--name66) minmax(0,1fr);align-items:stretch;border-bottom:1px solid var(--line)}
+#gantt66 .scale66{position:sticky;top:0;z-index:3;background:var(--soft);font-size:13px;font-weight:600}
+#gantt66 .person66:last-child{border-bottom:0}
+.name66{position:sticky;left:0;z-index:2;background:var(--paper);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-width:0;padding:10px 12px;font-size:14px;overflow-wrap:anywhere}
+.name66 b,.name66 small{max-width:100%}
+#schedule66 .name66 small{line-height:1.48;font-size:12px}
+.name66 button.bare{padding:0;min-height:26px;font-size:12px}
+.scale66 .name66{background:var(--soft);font-size:13px;color:var(--muted)}
+.dates66,.loads66,.tracks66{display:grid;grid-template-columns:repeat(var(--days66),minmax(0,1fr));min-width:0}
+.day66,.load66{border-right:1px solid var(--grid66);text-align:center;min-width:0}
+.day66:last-child,.load66:last-child{border:0}
+.day66{font-size:12px;line-height:1.55;font-weight:600;padding:4px 0;white-space:nowrap}
+#schedule66 .day66 small{font-size:11px;font-weight:450;line-height:1.45}
+.day66.weekend66,.load66.weekend66{background:var(--tint);color:var(--muted)}
+.day66.today66{background:var(--blue);color:white}
+#schedule66 .today66.day66 small{color:white}
+.cells66{min-width:0;display:grid;grid-template-rows:minmax(44px,1fr) auto}
+.tracks66{background:linear-gradient(90deg,transparent calc(100% - 1px),var(--grid66) 0) repeat-x;background-size:calc(100% / var(--days66)) 100%;grid-auto-rows:32px;row-gap:4px;align-content:center;padding:6px 0}
+.loads66{border-top:1px solid var(--grid66);background:color-mix(in srgb,var(--soft) 50%,var(--paper))}
+.load66{font-size:12px;line-height:24px;height:24px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.load66.today66{box-shadow:inset 0 -2px var(--blue)}
+.load66.over66{background:color-mix(in srgb,var(--bad66) 13%,var(--paper));color:var(--bad66);font-weight:700}
+#schedule66 .bar66{display:block;position:relative;min-width:0;height:32px;min-height:32px;padding:2px 7px;margin-inline:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font-size:13px;line-height:1.4;cursor:grab;touch-action:none;background:var(--color66,var(--grey66));border:1px solid transparent;color:#fff;border-radius:6px;box-shadow:inset 0 -2px #1529431a;user-select:none;-webkit-user-select:none}
+#schedule66 .bar66[data-state66=published]{--color66:var(--teal66)}
+#schedule66 .bar66[data-state66=order]{--color66:var(--blue66)}
+#schedule66 .bar66:is([data-state66=locked],[data-state66=pending]){--color66:var(--amber66)}
+#schedule66 .bar66[data-state66=pending],#schedule66 .bar66[data-state66=blocked]{cursor:pointer;touch-action:manipulation}
+#schedule66 .bar66[data-state66=blocked]{--color66:var(--slate66);background-image:repeating-linear-gradient(-45deg,#fff1 0 3px,transparent 3px 8px)}
+#schedule66 .bar66:is(:hover,:focus-visible,[aria-pressed=true]){outline:2px solid var(--ink);outline-offset:0;filter:brightness(1.1)}
+#schedule66 .bar66.moving66{opacity:.68;cursor:grabbing}
+.person66.drop66>.name66,.drop66 .cells66{background:color-mix(in srgb,var(--teal66) 12%,var(--paper))}
+#dragHint66{position:fixed;z-index:50;max-width:min(410px,90vw);font-weight:600;font-size:13px;line-height:1.55;color:var(--paper);background:var(--ink);padding:8px 12px;pointer-events:none;box-shadow:0 6px 15px #15182230;border-radius:8px;overflow-wrap:anywhere}
+#schedule66 .legend66{gap:5px 15px;margin:12px 0 5px;color:var(--muted);font-size:12px}
+.legend66 span:before{content:'';display:inline-block;vertical-align:middle;width:10px;height:10px;border-radius:3px;background:var(--teal66);margin-right:6px}
+.legend66 span:nth-child(2):before{background:var(--blue66)}
+.legend66 span:nth-child(3):before{background:var(--grey66)}
+.legend66 span:nth-child(4):before{background:var(--amber66)}
+.legend66 span:nth-child(5):before{background:repeating-linear-gradient(-45deg,#fff4 0 2px,transparent 2px 4px),var(--slate66)}
+#schedule66 .fields66{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(165px,1fr));gap:10px;margin:12px 0 4px}
+#editor66 .fields66 label{margin:0;min-width:0}
+#editor66:focus,#history66:focus{outline:none}
+#editor66 .row>h2,#history66 .row>b{flex:1;min-width:0}
+#editor66 .editButtons66{justify-content:flex-end;margin-top:14px}
+#effect66{display:grid;gap:5px;margin-top:12px;border-radius:9px;padding:12px 15px;background:var(--soft);font-size:14px}
+#schedule66 :is(.ok66,[data-result66=approved],[data-result66=applied]){color:var(--ok66);font-weight:650}
+#schedule66 :is(.warn66,[data-result66=pending],[data-result66=rejected]){color:var(--mist-warn,#b06020);font-weight:650}
+#history66 article{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+#history66 .delta66{background:var(--soft);padding:8px 12px;gap:8px 16px;border-radius:7px;margin:6px 0;font-size:13px}
+#history66 .delta66 strong{color:var(--muted)}
+@container sheet (max-width:900px){
+ #schedule66 .heading>.buttons66{flex-wrap:wrap}
+ #schedule66 .filters66>.buttons66{width:100%}
+ #schedule66 :is(#jump66,#person66){flex:1 1 135px}
+ #schedule66 .filters66>.buttons66{justify-content:flex-start}
+ #schedule66 .shift66 :is(input,select){flex:1 1 auto}
+ #schedule66 :is(input,select,textarea){font-size:16px}
+ #schedule66 .fields66{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #schedule66 .fields66 label:first-child{grid-column:1/-1}
+ #gantt66{--name66:125px;--min66:43px}
+ #schedule66 .name66{padding-inline:9px}
+}
+@container sheet (max-width:600px){
+ #schedule66 :is(.filters66,.buttons66){gap:7px}
+ #schedule66 .buttons66 button{min-height:40px;padding-inline:9px}
+ #schedule66 .filters66>.buttons66:not(.shift66){display:grid;grid-template-columns:minmax(0,1fr)}
+ #schedule66 :is(#jump66,#person66){width:100%}
+ #schedule66 .shift66{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #schedule66 #anchor66{grid-column:1/3;width:100%}
+ #schedule66 #days66{width:100%;padding-inline:7px}
+ #schedule66 .facts66{font-size:12px;gap:5px 10px}
+ #gantt66{--name66:99px;--min66:41px}
+ #schedule66 .name66{padding:7px;font-size:13px}
+ #schedule66 .day66,#schedule66 .name66 small{font-size:11px}
+ #schedule66 .fields66{grid-template-columns:minmax(0,1fr)}
+ #schedule66 .fields66 :is(input,select){display:block;height:44px}
+ #editor66 .editButtons66{justify-content:flex-start}
+ #history66 .delta66{display:grid;gap:3px}
+ #history66 .delta66 strong{transform:rotate(90deg);justify-self:start}
+}
+@container sheet (max-width:370px){
+ .entry65:has(#scheduleEntry66){gap:6px}
+ #dispatch65 .tools65 #scheduleEntry66{width:100%}
+ #schedule66 .shift66 button{padding-inline:4px}
+}
