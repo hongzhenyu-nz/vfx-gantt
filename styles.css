@@ -1136,6 +1136,18 @@ body[data-view=support54] .heading .tools54{flex:0 0 auto}
  #schedule66 .name66{padding-inline:9px}
 }
 
+#affiliation67 .filters73{display:flex;gap:8px;flex-wrap:wrap}
+#affiliation67 .filters73 [aria-pressed=true]{background:#233853;border-color:#233853;color:white}
+#affiliation67 .acct67[hidden],#affiliation67 [hidden]{display:none!important}
+#affiliation67 .claim73{border:1px solid #a7ccbe;color:#163c36;background:#f3fbf8;padding:16px;border-radius:12px;margin:14px 0;line-height:1.6}
+#affiliation67 .claim73 b{color:#12674d}
+#affiliation67 .claim73 p{margin:4px 0 12px;font-size:14px}
+#affiliation67 .claim73 select{width:100%;margin-top:6px;box-sizing:border-box}
+#affiliation67 .claim73 .accept73{display:flex;align-items:flex-start;gap:10px;font-weight:500;margin:14px 0;line-height:1.6}
+#affiliation67 .accept73 input{width:18px;height:18px;flex:none;margin:2px 0 0}
+#affiliation67 .claim73 .row small{flex:1 1 230px;color:#395d54}
+@media(max-width:600px){#affiliation67 .claim73 .row button{width:100%}#affiliation67 .filters73{display:grid;grid-template-columns:1fr 1fr}#affiliation67 .filters73 button{padding:8px 4px}}
+
 #affiliation67 :is(.fallback72,.help72){margin-top:14px;border-top:1px solid #8999ac42;padding-top:13px}
 #affiliation67 summary{font-weight:600;cursor:pointer;line-height:1.6}
 #affiliation67 .choice72{align-items:flex-end;margin-bottom:10px}

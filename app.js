@@ -1063,6 +1063,8 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    const sources72={scope:'负责人已确认公司归属',order:'本公司有效下达',history:'本公司历史合作记录'}
    function draw(result){
      const {company,accounts}=result
+     const bucket=a=>a.match72?.via==='unclaimed'?'free':a.match72||a.state==='active'&&!a.temporary?'company':'todo'
+     const filters=[['all','全部'],['company','本公司人员'],['free','未归属人员'],['todo','待处理']].map(([k,t])=>'<button type="button" data-filter73="'+k+'" aria-pressed="'+(k==='all')+'">'+t+' '+accounts.filter(a=>k==='all'||bucket(a)===k).length+'</button>').join('')
      const tiles=accounts.map((a,i)=>{
        const action=k=>btn(labels[k],k+'67',String(i),['new','resume'].includes(k)?'primary':'')
        const title='<div class="row"><div><h2>'+esc(a.name)+'</h2><small>登录名　'+esc(a.user)+(a.label?'　·　基地档案　'+esc(a.label):'')+'</small></div><span class="tag">'+statuses[a.state]+'</span></div>'
@@ -1073,15 +1075,20 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
          const m=a.match72
          if(a.reply)choices+='<p class="reply67">上次核实意见　'+esc(a.reply)+'</p>'
          if(a.temporary)choices+='<p>已接新单独立排期。关联后保留原单和已批工时。</p>'
-         if(m){
+         if(m?.via==='unclaimed'){
+           choices+='<div class="claim73"><b>未归属人员 · 可认领</b><p>仅显示与此账号唯一匹配的在岗基地人员。'+(pending?'确认后将办结原申请，无需重提。':'无需提供历史任务。')+'</p>'+
+             '<label for="person73_'+i+'">选择未归属人员</label><select id="person73_'+i+'"><option value="">请选择本人档案</option><option value="yes">'+esc(m.label)+' · 基地 · 未归属</option></select>'+
+             '<label class="accept73"><input type="checkbox" id="agree73_'+i+'"><span>我已核对本人及完整登录名「'+esc(a.user)+'」，确认其归属「'+esc(company)+'」，并对本次认领负责。</span></label>'+
+             '<div class="row"><small>认领后可管理有效排期。旧任务不会自动下达，负责人将收到站内通知。</small>'+btn('认领并关联','claim73',String(i),'primary')+'</div></div>'
+         }else if(m){
            choices+='<div class="set67 choice72"><div><b>已匹配 1 位本公司人员</b><small>'+esc(sources72[m.via])+(pending?' · 直接办结原申请':'')+'</small>'+
              '<label for="person72_'+i+'">匹配人员</label><select id="person72_'+i+'"><option value="">请选择本人档案</option><option value="yes">'+esc(m.label+' · '+company)+'</option></select></div>'+
              btn('确认关联','bind72',String(i),'primary')+'</div><small>请核对本人和登录名。确认后公司 PM 可管理有效排期，旧任务不会自动下达。</small>'
          }else{
-           choices+='<div class="set67"><div><b>暂无可直接关联的人员</b><small>需要可核对的本公司归属或合作记录。'+(pending?'原申请已保留，可在这里继续核实。':'可用两项原排期核实旧档。')+'</small></div></div>'
+           choices+='<div class="set67"><div><b>暂无可直接关联的人员</b><small>未找到可安全关联的唯一档案。'+(pending?'原申请已保留，可在这里继续核实。':'可用两项原排期核实旧档。')+'</small></div></div>'
            if(a.state==='open')choices+='<div class="set67"><div><b>首次加入基地</b><small>仅限没有旧档的新人，创建后不继承历史排期。</small></div>'+action('new')+'</div>'
          }
-         choices+='<details class="fallback72"><summary>用两项历史排期核实</summary><div class="form71"></div></details>'+
+         choices+=(m?.via==='unclaimed'?'':'<details class="fallback72"><summary>用两项历史排期核实</summary><div class="form71"></div></details>')+
           '<details class="help72"><summary>资料不足或匹配有误，请负责人协助</summary>'+
           (pending?'<p>原申请已在负责人「归属核实」中，无需重提。可通过工作台助手补充情况，请勿发送密码或个人证件。</p>':
            '<div class="set67"><label>补充说明<input id="note67_'+i+'" maxlength="300" placeholder="请填写可核对的项目代号或合作记录"></label>'+action('check')+'</div>')+'</details>'
@@ -1089,17 +1096,25 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        if(a.state==='blocked')choices='<small>此档案暂不可由 PM 操作，请联系负责人核对。</small>'
        else if(a.fixed)choices+='<small>负责人已指定本公司管理。变更指定需联系负责人。</small>'
        else if(a.state==='active'||a.state==='paused')choices+='<div class="tools">'+(a.state==='paused'?action('resume'):(a.managed?'':action('include'))+action('pause'))+'</div>'
-       return '<section class="panel acct67" data-idx="'+i+'">'+title+choices+'</section>'
+       return '<section class="panel acct67" data-bucket73="'+bucket(a)+'" data-idx="'+i+'">'+title+choices+'</section>'
      }).join('')
      show('members55',lead('基地归属',company+'　·　只显示本公司已确认的制作账号',btn('返回成员管理','members55')+btn('刷新','claims67'))+
-       '<div id="affiliation67"><div class="panel row"><div><b>有匹配时直接选人，确认后关联</b><small>无匹配时可用原排期核实或请负责人协助。旧档待核实不影响直接接新单。</small></div>'+scheduleEntry66+'</div>'+
+       '<div id="affiliation67"><div class="panel row"><div><b>核对归属，选择本人档案</b><small>未归属人员可由 PM 认领。重名或资料不足时可核实原排期或请负责人协助。</small></div>'+scheduleEntry66+'</div>'+
+       '<div class="filters73" role="group" aria-label="按归属筛选">'+filters+'</div><div id="empty73" hidden>该分类暂无人员</div>'+
        (tiles||'<section class="panel">'+empty('请先在成员管理添加成员，私发个人申请码，等本人注册后确认其申请。')+'</section>')+'</div>')
      const box=active()
      panels.set(box,result)
+     for(const item of box.querySelectorAll('[data-filter73]'))item.onclick=()=>{
+       const filter=item.dataset.filter73
+       for(const btn of box.querySelectorAll('[data-filter73]'))btn.setAttribute('aria-pressed',String(item===btn))
+       for(const card of box.querySelectorAll('.acct67'))card.hidden=filter!=='all'&&card.dataset.bucket73!==filter
+       $('empty73').hidden=!accounts.length||!!box.querySelector('.acct67:not([hidden])')
+     }
+     for(const select of box.querySelectorAll('[id^=person73_]'))select.onchange=()=>{$('agree73_'+select.closest('.acct67').dataset.idx).checked=false}
      for(const details of box.querySelectorAll('.fallback72'))details.ontoggle=()=>{
        if(details.open&&box===active()&&!details.querySelector('.form71').childElementCount)evidence(details.closest('.acct67').dataset.idx)
      }
-     box.oninput=box.onchange=()=>{dirty=[...box.querySelectorAll('input,select')].some(x=>x.value.trim())}
+     box.oninput=box.onchange=()=>{dirty=[...box.querySelectorAll('input,select')].some(x=>x.type==='checkbox'?x.checked:x.value.trim())}
    }
    async function open(quiet=false){
      if(!ticket||!pm55||!teamPage64()||quiet&&(busy||!active()))return
@@ -1133,12 +1148,13 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        toast(found?'已更新 · '+a.user+' · '+statuses[found.state]:'成员状态已变化，请刷新核对。',!found)
      }finally{box.inert=false}
    }
-   async function bind72(i){
+   async function bind72(i,claim=false){
      const box=active(),model=panels.get(box),a=model?.accounts[i],m=a?.match72
-     ensure(m&&$('person72_'+i)?.value==='yes','请先选择匹配人员，并核对本人身份。')
-     if(!confirm(['确认是本人并关联旧档？',model.company+' · '+m.label,'登录名　'+a.user,sources72[m.via],
+     ensure(m&&claim===(m.via==='unclaimed')&&$((claim?'person73_':'person72_')+i)?.value==='yes','请先选择匹配人员，并核对本人身份。')
+     if(claim)ensure($('agree73_'+i).checked,'请先勾选确认本人、完整登录名和公司归属。')
+     if(!confirm([claim?'确认认领这名未归属人员并关联账号？':'确认是本人并关联旧档？',model.company+' · '+m.label,'登录名　'+a.user,claim?'我已核对本人及公司，愿意承担本次认领责任。':sources72[m.via],
        '确认后公司 PM 可维护有效排期，原有新单和已批填报保留。历史任务不会自动下达。负责人将收到站内通知。'].join('\n')))return
-     const cmd={op:'bind72',app:a.app,appRev:a.appRev,token:m.token,confirm:true},key=JSON.stringify(cmd)
+     const cmd={op:claim?'claim73':'bind72',...(claim?{accept:true,login:a.user}:{}),app:a.app,appRev:a.appRev,token:m.token,confirm:true},key=JSON.stringify(cmd)
      if(!attempts64.has(key))attempts64.set(key,uuid55())
      const n=++revision55,session=epoch
      box.inert=true
@@ -1202,7 +1218,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        }
      }finally{box.inert=false}
    }
-   const actions={bind72,claims67:()=>open(),proof71:evidence,match71:i=>verify71(i,false),bind71:i=>verify71(i,true)}
+   const actions={bind72:i=>bind72(i),claim73:i=>bind72(i,true),claims67:()=>open(),proof71:evidence,match71:i=>verify71(i,false),bind71:i=>verify71(i,true)}
    for(const name of Object.keys(labels))actions[name+'67']=i=>commit(name,i)
    return {actions,open}
  })()
@@ -2503,7 +2519,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    if(!ticket){batch49=null;selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed&&name!=='detail'&&(!fromPane||name!==originPage))
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.36.0'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.37.0'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){
