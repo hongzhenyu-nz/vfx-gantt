@@ -574,7 +574,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    const plan=(p,s,e)=>title(p)+'　'+time(s,e)
    const type=t=>t.published?'已发布':t.order?'已下达':people.get(t.person)?.user?'关联同步':'待关联'
    const reason=t=>t.pending?'已有待审批调整，审批前仍执行原排期。':t.blocked
-   const meta=t=>[type(t),t.pending?'待审批':t.blocked?'不可调整':t.lock?'锁定':'',t.due?'交付节点 '+t.due:'未设交付节点'].filter(Boolean).join(' · ')
+   const meta=t=>[type(t),t.started76?'已开工':'',t.request76?'待审含调期':t.report76?'填报待审':'',t.pending?'待审批':t.blocked?'不可调整':t.lock?'锁定':'',t.due?'交付节点 '+t.due:'未设交付节点'].filter(Boolean).join(' · ')
    function clear(){
      seq++;finishDrag();editor=people=tasks=data=null;anchor=null;person=''
    }
@@ -612,7 +612,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        esc(Object.hasOwn(statuses,h.status)?statuses[h.status]:'待核对')+'</strong></div>'+
        '<small>'+esc(dateLabel(h.at))+'　·　'+esc(h.actor)+'</small><div class="delta66"><span>'+esc(h.from)+'　'+esc(time(h.oldStart,h.oldEnd))+
        '</span><strong aria-hidden="true">→</strong><span>'+esc(h.to)+'　'+esc(time(h.start,h.end))+'</span></div>'+
-       (h.why?'<small>审批条件　'+esc(h.why)+'</small>':'')+(h.reason?'<small>调整理由　'+esc(h.reason)+'</small>':'')+
+       (h.from===h.to&&h.oldStart?'<small>计划日期调整 · 工时和进度单独审核</small>':'')+(h.why?'<small>审批条件　'+esc(h.why)+'</small>':'')+(h.reason?'<small>调整理由　'+esc(h.reason)+'</small>':'')+
        (h.reply?'<small>处理意见　'+esc(h.reply)+'</small>':'')+'</article>').join('')
      return '<section class="panel" id="history66" tabindex="-1"><div class="row"><h2>调整记录 · '+data.history.length+'</h2>'+btn('回到甘特','top66','','bare')+'</div>'+
        (rows||empty('暂无调整记录。'))+'</section>'
@@ -659,7 +659,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
          const text=[title(p),label(t),time(t.start,t.end),meta(t),reason(t)||t.lock].filter(Boolean).join('　')
          const state=t.pending?'pending':t.blocked?'blocked':t.lock?'locked':t.published?'published':t.order?'order':'unpublished'
          const prefix=t.pending?'待批 · ':t.blocked?'只读 · ':t.lock?'锁定 · ':''
-         return '<button type="button" class="bar66" data-key="edit66" data-ref="'+t.key+'" data-state66="'+state+'" aria-label="'+esc(text)+'" title="'+esc(text)+
+         return '<button type="button" class="bar66" data-started76="'+!!t.started76+'" data-report76="'+!!t.report76+'" data-key="edit66" data-ref="'+t.key+'" data-state66="'+state+'" aria-label="'+esc(text)+'" title="'+esc(text)+
            '" style="grid-column:'+col+' / span '+len+';grid-row:'+(level+1)+'">'+(t.s<anchor?'‹ ':'')+prefix+esc(label(t))+(t.e>last?' ›':'')+'</button>'
        }).join('')
        const subtitle=!visible.length?'本期空闲':visible.length+' 个分段'+(load.some(n=>n>1.000001)?' · 有超载':'')
@@ -675,7 +675,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        '<div class="scale66"><div class="name66">制作人 / 负荷</div><div class="dates66">'+header+'</div></div>'+body+'</div></div>'+
        '<div class="legend66"><span>已发布</span><span>已下达</span><span>关联同步 / 待关联</span><span>锁定或待批</span><span>只读</span></div>'+
        '<small>按'+(typeof window.calendarWork66==='function'?'工作日历':'周一至周五')+'估算每日投入，超过 1 人天标红。点任务条可精确调整日期和制作人，拖动后先预览再确认。</small>'+
-       '<small>常规调整确认后直接生效。锁定任务或超过交付节点需负责人审批。无对外名时以代号核对。</small>'
+       '<small>同一制作人即使已开工，节点内改日期也直接生效。锁定、超节点和受限换人须审批。</small>'
    }
    function render(preserve=false){
      const y=scrollY,x=$('gantt66')?.scrollLeft||0,top=$('gantt66')?.scrollTop||0
@@ -832,7 +832,8 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      if(!date(start)||!date(end))return {error:'请填写排期范围内的起止日期。'}
      if(start>end)return {error:'结束日期不能早于开始日期。'}
      const changed=target!==t.person||t.start!==start||t.end!==end
-     const approval=[t.lock?'任务锁定 · '+t.lock:'',t.due&&end>t.due?'超过交付节点 '+t.due:''].filter(Boolean)
+     const limits=target!==t.person?t.transfer76||t.lock:t.lock
+     const approval=[limits?(target!==t.person?'换人需核对 · ':'任务锁定 · ')+limits:'',t.due&&end>t.due?'超过交付节点 '+t.due:''].filter(Boolean)
      const s=di(start),e=di(end),occupied=loads(p,s,e,t)
      const clashes=[]
      for(let d=s;d<=e;d++){
@@ -841,7 +842,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        if(n>1.000001)clashes.push(iso(d)+'（'+num(n)+' 人天）')
      }
      const warning=clashes.length?'调整后有 '+clashes.length+' 天超载　'+clashes.slice(0,3).join('、')+(clashes.length>3?' 等':''):''
-     const transfer=t.published&&target!==t.person?'换人后，已批记录保留在原制作人历史，接手人不继承原工时。':''
+     const transfer=target!==t.person?(t.published?'换人后原待审会关闭，已批工时保留在原制作人历史，不转给接手人。':''):['只改计划日期，已批工时和进度保留。',t.request76?'原填报含调期申请，仍由负责人核对原申请和新计划。':t.report76?'待审填报继续审核，无需重报。':''].join('')
      const why=approval.length?'需审批　'+approval.join('，')+'。批准后生效。':'确认后直接生效，无需审批。'
      return {changed,target,start,end,after:plan(p,start,end),why,approval:!!approval.length,warning,transfer}
    }
@@ -1692,8 +1693,8 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
  const mine55=t=>t?.mine===true||(!pm55&&!t?.proxy&&t?.mine==null)
  const by55=t=>!t.last?'':t.last.proxy?'代填人　'+t.last.proxy:'制作人本人填报'
  function identity55(t){
-   const text=[pm55?'制作人　'+t.maker:'',by55(t)].filter(Boolean)
-   return text.length&&(pm55||t.last?.proxy)?'<small class="by55">'+esc(text.join('　·　'))+'</small>':''
+   const text=[pm55?'制作人　'+t.maker:'',by55(t),t.last?.moved76&&t.last.state==='pending'?(t.last.request76?'计划已调整，原调期申请仍待负责人核对。':'计划已调整，原填报继续审核，无需重报。'):t.last?.request76&&t.last.state==='approved'?t.last.reason:''].filter(Boolean)
+   return text.length&&(pm55||t.last?.proxy||t.last?.moved76)?'<small class="by55">'+esc(text.join('　·　'))+'</small>':''
  }
  function scopeBar55(){
    if(!pm55)return ''
@@ -2519,7 +2520,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    if(!ticket){batch49=null;selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed&&name!=='detail'&&(!fromPane||name!==originPage))
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.39.0'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.40.0'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){
