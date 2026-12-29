@@ -559,77 +559,194 @@
  const access55=api.replace(/vfx-partner$/,'vfx-access')
  let pm55=false,maker55='',checking55=false
  const retries55=new Map()
- let seatList55=[],appList55=[],revision55=0,pending55=null
+ let members64=null,revision55=0,revoke64=null
+ const attempts64=new Map()
+ const ref64=s=>'识别号 '+s.seat.slice(-6).toUpperCase()
+ const teamPage64=()=>ticket&&pm55&&page==='members55'
  function clearMembers55(){
-   revision55++;seatList55=[];appList55=[];pending55=null
+   revision55++;members64=null;revoke64=null;attempts64.clear()
  }
- function mountMembers55(result,reasonMap=new Map()){
-   ensure(Array.isArray(result?.seats)&&Array.isArray(result?.applications),'暂时无法读取成员申请。')
-   seatList55=result.seats;appList55=result.applications
-   const codes=seatList55.map((s,i)=>'<div class="seatRow55"><div class="row"><b>'+esc(s.label)+'</b>'+btn('查看申请码','code55',i,'bare')+'</div><div hidden class="code55"><input type="text" aria-label="成员申请码" autocomplete="off" readonly><small>请仅私发给 '+esc(s.label)+' 本人，请勿在群里转发。</small></div></div>').join('')
-   const approvals=appList55.map((a,i)=>'<article class="app55"><div class="row"><b>'+esc(a.user)+'</b><small>'+esc(dateLabel(a.created))+'</small></div>'+
-     '<div class="bind55"><small>申请公司</small><span>'+esc(a.company)+'</span><small>将绑定制作人</small><strong>'+esc(a.label)+'</strong></div>'+
-     '<label>拒绝原因 <small>仅拒绝时填写，申请人可见</small><textarea rows="2" maxlength="300" autocomplete="off" placeholder="请勿填写内部信息、密码和申请码。">'+esc(reasonMap.get(a.id)||'')+'</textarea></label>'+
-     '<div class="tools right sp">'+btn('拒绝','reject55',i)+btn('确认成员','confirm55',i,'primary')+'</div></article>').join('')
-   show('members55',lead('成员申请','仅可处理本公司授权范围内的制作成员。请先线下核实本人，再确认绑定。',btn('刷新','members55'))+
-     '<div class="onboard55"><section id="seats55" class="panel"><h2>成员申请码 · '+seatList55.length+'</h2><small>已授权且未开通的制作人</small>'+(codes||empty('暂无可分发的申请码。'))+'</section>'+
-     '<section id="applications55" class="panel"><h2>等待确认 · '+appList55.length+'</h2><small>申请人不能自行更改绑定范围</small>'+(approvals||empty('暂无待确认的成员。'))+'</section></div>')
-   const update=()=>{dirty=[...v.querySelectorAll('.app55 textarea')].some(el=>el.value.trim())}
-   $('applications55').oninput=update
-   update()
+ function firstSteps64(){
+   show('list',lead('代理工作区','外部 PM　'+user,btn('刷新','reload'))+
+    '<section class="panel welcome64"><div><small>公司成员</small><h2>从添加第一位制作成员开始</h2>'+
+    '<p>已有成员可直接查看申请和开通状态。不必等任务发布，就能先让成员加入。</p></div>'+
+    '<button id="start64" type="button" data-key="start64" class="primary">管理成员</button>'+
+    '<ol><li><b>添加成员</b><small>填写成员本人的中文姓名，生成个人申请码。</small></li>'+
+    '<li><b>确认申请</b><small>私发申请码及公司全称，等对方注册后核实身份。</small></li>'+
+    '<li><b>代填任务</b><small>负责人关联排期并发布分段后，这里会显示本公司任务。</small></li></ol></section>')
  }
- function revealCode55(i){
-   if(!pm55||page!=='members55')return
-   const seat=seatList55[i]
-   ensure(seat&&/^[a-f0-9]{32}$/i.test(seat.code),'此申请码已不可用，请刷新。')
-   const row=v.querySelectorAll('.seatRow55')[i],box=row.querySelector('.code55'),field=box.querySelector('input')
+ function draft64(){
+   const notes=new Map()
+   for(const el of v.querySelectorAll('.app55 textarea'))notes.set(el.dataset.application,el.value)
+   return {notes,name:$('memberName64')?.value||'',removal:revoke64,reason:$('reason64')?.value||''}
+ }
+ function dirty64(){
+   dirty=[...v.querySelectorAll('.onboard55 textarea,#memberName64')].some(el=>el.value.trim())
+ }
+ function codes64(result){
+   const taken=new Set(result.applications.map(a=>a.seat))
+   return result.seats.map((s,i)=>{
+     const pending=taken.has(s.seat)
+     return '<div class="seatRow55"><div class="row"><div><b>'+esc(s.label)+'</b><small>'+esc(ref64(s))+'</small></div>'+
+      '<div class="tools">'+(pending?'<span class="tag">待确认</span>':btn('查看申请码','code55',i))+
+      (s.managed&&result.team64?btn('撤销','revoke64',i,'bare risk64'):'')+'</div></div>'+
+      (pending?'':'<div hidden class="code55"><input type="text" aria-label="成员申请码" autocomplete="off" readonly><div class="row">'+
+      '<small>仅私发给 '+esc(s.label)+' 本人</small>'+btn('复制申请码','copy64',i,'bare')+'</div></div>')+'</div>'
+   }).join('')
+ }
+ function approvals64(result,draft){
+   return result.applications.map((a,i)=>'<article class="app55"><div class="row"><b>'+esc(a.user)+'</b><small>'+esc(dateLabel(a.created))+'</small></div>'+
+    '<div class="bind55"><small>申请公司</small><span>'+esc(a.company)+'</span><small>中文姓名</small><span>'+esc(a.name)+'</span>'+
+    '<small>对应成员</small><strong>'+esc(a.label)+' · '+esc(ref64(a))+'</strong></div>'+
+    '<label>拒绝原因 <small>仅拒绝时填写，申请人可见</small><textarea data-application="'+esc(a.id)+'" rows="2" maxlength="300" autocomplete="off" placeholder="请勿填写内部信息、密码和申请码。">'+esc(draft.notes.get(a.id)||'')+'</textarea></label>'+
+    '<div class="tools right sp">'+btn('拒绝','reject55',i)+btn('确认成员','confirm55',i,'primary')+'</div></article>').join('')
+ }
+ function roster64(active){
+   return '<section class="panel" id="roster64"><h2>已开通成员 · '+active.length+'</h2>'+
+    '<small>待关联排期的成员可以登录。请将完整登录名提供给负责人，关联排期并发布任务后即可填报。</small>'+
+    (active.map((a,i)=>'<div class="active64 row"><div><b>'+esc(a.name)+'</b><small>登录名　'+esc(a.user)+'</small></div>'+
+     '<div class="tools"><span class="tag">'+(a.linked?'已关联排期':'待关联排期')+'</span>'+btn('停用','remove64',i,'bare risk64')+'</div></div>').join('')||empty('暂无已开通的成员。'))+'</section>'
+ }
+ function mountMembers55(result,draft=draft64()){
+   const team=result?.team64===true
+   ensure(Array.isArray(result?.seats)&&Array.isArray(result?.applications)&&(!team||result.company&&Array.isArray(result.active)),'暂时无法读取公司成员，请刷新重试。')
+   members64=result;revoke64=null
+   const add=team?'<div id="create64"><label for="memberName64">成员中文姓名</label><div class="row"><input required autocomplete="off" maxlength="40" id="memberName64" name="name" placeholder="如李明" value="'+esc(draft.name)+'"><button class="primary" type="button" data-key="add64">添加成员</button></div>'+
+    '<small>请私发公司全称和个人申请码。对方注册时填写的公司及本人中文姓名须与这里一致。</small></div>':''
+   const heading=team?result.company+'　·　请先核实本人身份，再确认成员申请。':'请核实本人身份，再确认成员申请。'
+   show('members55',lead('成员管理',heading,btn('刷新','members55'))+
+    '<div class="onboard55"><section id="seats55" class="panel"><h2>'+(team?'添加制作成员':'成员申请码')+'</h2>'+add+
+     (team?'<div class="codeTitle64">个人申请码 · '+result.seats.length+'</div>':'')+
+     (codes64(result)||empty(team?'添加成员后，在这里查看申请码。':'暂无可分发的申请码。'))+'</section>'+
+    '<div class="manage64"><section id="applications55" class="panel"><h2>等待确认 · '+result.applications.length+'</h2>'+
+     '<small>同名时核对完整登录名与申请码对应的识别号。</small>'+(approvals64(result,draft)||empty('成员提交注册后，申请会显示在这里。'))+'</section>'+
+    (team?roster64(result.active):'')+'</div></div>')
+   v.querySelector('.onboard55').oninput=dirty64
+   if(team)$('memberName64').onkeydown=e=>{
+     if(e.key==='Enter'&&!e.isComposing){e.preventDefault();v.querySelector('[data-key=add64]').click()}
+   }
+   if(team&&draft.removal)openRemoval64(draft.removal,draft.reason)
+   dirty64()
+ }
+ function revealCode55(i,copy=false){
+   if(!teamPage64())return
+   const s=members64.seats[i],row=v.querySelectorAll('.seatRow55')[i],box=row?.querySelector('.code55')
+   ensure(box&&s&&/^[a-f0-9]{32}$/i.test(s.code),'此申请码已不可用，请刷新。')
+   const field=box.querySelector('input')
+   if(copy){
+     ensure(!box.hidden&&field.value===s.code,'请先查看申请码。')
+     field.focus();field.select()
+     const manual='申请码已选中，请手动复制。'
+     if(!navigator.clipboard?.writeText)return toast(manual)
+     return navigator.clipboard.writeText(field.value).then(()=>toast('已复制，请仅私发给 '+s.label+' 本人。'),()=>toast(manual))
+   }
    box.hidden=!box.hidden
-   row.querySelector('button').textContent=box.hidden?'查看申请码':'收起申请码'
-   field.value=box.hidden?'':seat.code
+   const button=row.querySelector('[data-key=code55]')
+   button.textContent=box.hidden?'查看申请码':'收起申请码'
+   button.setAttribute('aria-expanded',String(!box.hidden))
+   field.value=box.hidden?'':s.code
    if(!box.hidden){field.focus();field.select()}
  }
  async function fetchMembers55(quiet=false){
    ensure(ticket&&pm55,'请使用已获批的外部 PM 账号。')
-   const same=page==='members55',before=epoch,n=++revision55
-   if(!same)show('members55',lead('成员申请','正在核对授权范围…'))
+   const same=page==='members55',n=++revision55
+   if(!same)show('members55',lead('成员管理','正在核对所属公司…'))
    try{
      const result=await remote({op:'members',ticket})
-     if(before!==epoch||n!==revision55||page!=='members55'||quiet&&busy)return
-     if(quiet&&JSON.stringify([result.seats,result.applications])===JSON.stringify([seatList55,appList55]))return
-     const draft=new Map([...v.querySelectorAll('.app55 textarea')].map((el,i)=>[appList55[i].id,el.value]))
-     mountMembers55(result,draft)
+     if(!teamPage64()||n!==revision55||quiet&&busy)return
+     if(quiet&&JSON.stringify(result)===JSON.stringify(members64))return
+     const top=scrollY
+     mountMembers55(result)
+     if(same)scrollTo(0,top)
    }catch(e){
-     if(before===epoch&&n===revision55&&page==='members55'&&!$('seats55'))show('members55',lead('成员申请','无法连接注册服务，请重试。',btn('刷新','members55')))
+     if(n===revision55&&teamPage64()&&!$('seats55'))show('members55',lead('成员管理','无法连接注册服务，请重试。',btn('刷新','members55')))
      throw e
    }
  }
- async function decideMember55(i,approve){
-   const a=appList55[i]
-   ensure(ticket&&pm55&&page==='members55'&&a,'未找到申请，请刷新。')
-   const fields=[...v.querySelectorAll('.app55 textarea')]
-   const reason=fields[i].value.trim()
-   ensure(approve?!reason:reason&&reason.length<=300,approve?'请先清空拒绝原因，再确认绑定。':'请填写 1 至 300 字拒绝原因。')
-   const detail=a.company+' · 登录名 '+a.user+'\n预授权制作人　'+a.label
-   if(!confirm(approve?'确认已核实本人，并开通以下制作成员？\n'+detail+'\n获批后可直接登录。':'确定拒绝以下申请？\n'+detail+'\n申请人会看到此原因\n'+reason))return
-   const cmd={op:approve?'confirmMember':'rejectMember',id:a.id,rev:a.rev,...(!approve?{reason}:{})}
-   const key=JSON.stringify(cmd)
-   if(pending55?.key!==key)pending55={key,nonce:uuid55()}
-   const draft=new Map(fields.map((el,n)=>[appList55[n].id,el.value]))
-   const n=++revision55
+ async function changeMembers64(cmd,message){
+   ensure(teamPage64()&&members64,'请先刷新公司成员。')
+   const n=++revision55,key=JSON.stringify(cmd),draft=draft64()
+   if(!attempts64.has(key))attempts64.set(key,uuid55())
+   const fields=[...v.querySelectorAll('.onboard55 textarea,#memberName64')]
    fields.forEach(el=>el.readOnly=true)
    try{
-     const result=await remote({...cmd,ticket,nonce:pending55.nonce})
-     if(n!==revision55||page!=='members55')return
-     pending55=null
+     const result=await remote({...cmd,ticket,nonce:attempts64.get(key)})
+     if(n!==revision55||!teamPage64())return
+     if(cmd.op==='addMember')draft.name=''
+     if(['disableMember','revokeSeat'].includes(cmd.op))draft.removal=null
+     const top=scrollY,old=new Set(members64.seats.map(s=>s.seat))
      mountMembers55(result,draft)
-     toast(approve?'已确认成员，申请人可用原账号登录。':'已拒绝该申请。')
+     attempts64.delete(key)
+     scrollTo(0,top)
+     if(cmd.op==='addMember'){
+       const i=result.seats.findIndex(s=>s.label===cmd.name&&!old.has(s.seat))
+       const row=v.querySelectorAll('.seatRow55')[i]
+       if(row){
+         row.classList.add('new64')
+         row.querySelector('[data-key=code55]')?.focus({preventScroll:true})
+         row.scrollIntoView({block:'nearest'})
+       }
+     }
+     toast(message)
    }finally{fields.forEach(el=>el.readOnly=false)}
  }
+ function addMember64(){
+   ensure(teamPage64()&&members64?.team64,'请刷新成员管理后再试。')
+   const name=$('memberName64').value.normalize('NFKC').trim()
+   ensure(name.length<=40&&/^\p{Script=Han}+(?:·\p{Script=Han}+)*$/u.test(name),'请填写本人中文姓名，可包含间隔号「·」，无需自行加编号。')
+   const same=members64.seats.some(s=>s.label===name)||members64.active.some(a=>a.name===name)
+   const warning=same?'本公司已有同名成员或申请码。仅在确认是另一人时继续，新成员有独立的申请码和登录名。\n\n':''
+   if(!confirm(warning+'向「'+members64.company+'」添加制作成员 '+name+'？\n这将生成个人申请码，不会绑定现有排期或开通账号。'))return
+   return changeMembers64({op:'addMember',name},'已添加 '+name+'。请查看申请码并私发给本人。')
+ }
+ function decideMember55(i,approve){
+   const a=members64?.applications[i]
+   ensure(teamPage64()&&a,'未找到申请，请刷新。')
+   const reason=v.querySelectorAll('.app55 textarea')[i].value.trim()
+   ensure(approve?!reason:reason&&reason.length<=300,approve?'请先清空拒绝原因，再确认成员。':'请填写 1 至 300 字拒绝原因。')
+   const detail=a.company+' · 登录名 '+a.user+'\n对应成员　'+a.label+' · '+ref64(a)
+   const result=members64.team64?'原申请码将失效。如需再次申请，请私发新码。':''
+   if(!confirm(approve?'确认已核实本人，并开通以下制作成员？\n'+detail+'\n获批后可直接登录。':'确定拒绝以下申请？\n'+detail+'\n申请人将看到此原因\n'+reason+'\n'+result))return
+   const cmd={op:approve?'confirmMember':'rejectMember',id:a.id,rev:a.rev,...(!approve?{reason}:{})}
+   return changeMembers64(cmd,approve?'已确认成员，申请人可用原登录名登录。':'已拒绝该申请。'+result)
+ }
+ function cancelRemoval64(){
+   $('removal64')?.remove();revoke64=null;dirty64()
+ }
+ function openRemoval64(target,restore){
+   if(!teamPage64()||!members64?.team64)return
+   const invite=target.op==='revokeSeat'
+   const i=invite?members64.seats.findIndex(s=>s.managed&&s.seat===target.seat):
+    members64.active.findIndex(a=>a.id===target.id&&a.rev===target.rev)
+   if(i<0)return
+   const s=invite?members64.seats[i]:members64.active[i],row=v.querySelectorAll(invite?'.seatRow55':'.active64')[i]
+   const prompt=invite?'撤销 '+s.label+' 的申请码 · '+ref64(s):'停用成员 '+s.name+' · 登录名 '+s.user
+   const impact=invite?'此码将失效，使用此码的待审申请也会一并取消。':'该账号将不能再登录或填报，相关访问权限将被收回。'
+   if($('reason64')?.value.trim()&&!confirm('放弃正在填写的原因？'))return
+   cancelRemoval64()
+   const section=document.createElement('div')
+   section.id='removal64'
+   section.innerHTML='<b>'+esc(prompt)+'</b><small>'+impact+'</small><label>原因<textarea id="reason64" rows="2" maxlength="300" autocomplete="off" placeholder="请勿填写内部信息、密码和申请码。">'+esc(restore)+'</textarea></label>'+
+     '<div class="tools right sp">'+btn('取消','cancel64')+btn(invite?'确认撤销':'确认停用','commit64','','risk64')+'</div>'
+   row.append(section)
+   if(restore===undefined)$('reason64').focus()
+   revoke64={...target,prompt,impact}
+ }
+ function commitRemoval64(){
+   ensure(teamPage64()&&members64?.team64&&revoke64,'请重新选择成员。')
+   const reason=$('reason64').value.trim()
+   ensure(reason&&reason.length<=300,'请填写 1 至 300 字原因。')
+   const {prompt,impact,...cmd}=revoke64
+   if(!confirm('确认在「'+members64.company+'」'+prompt+'？\n'+impact+'\n原因　'+reason))return
+   return changeMembers64({...cmd,reason},cmd.op==='revokeSeat'?'已撤销申请码。':'已停用成员账号。')
+ }
  const memberActions55={
-   members55:()=>exitTo('members55'),
-   code55:revealCode55,
-   confirm55:i=>decideMember55(i,true),
-   reject55:i=>decideMember55(i,false)
+   members55:()=>exitTo('members55'),start64:()=>exitTo('members55'),
+   code55:i=>revealCode55(i),copy64:i=>revealCode55(i,true),add64:addMember64,
+   revoke64:i=>openRemoval64({op:'revokeSeat',seat:members64.seats[i].seat}),
+   remove64:i=>{const a=members64.active[i];openRemoval64({op:'disableMember',id:a.id,rev:a.rev})},
+   cancel64:cancelRemoval64,commit64:commitRemoval64,
+   confirm55:i=>decideMember55(i,true),reject55:i=>decideMember55(i,false)
  }
  function uuid55(){
    if(crypto.randomUUID)return crypto.randomUUID()
@@ -647,7 +764,7 @@
  }
  function newAccount55(){
    if(ticket)return
-   const entry='<div class="hero join55"><div><h1>加入工作台</h1><p>制作成员请向本公司 PM 领取个人申请码。<br>外部 PM 直接提交，负责人核实公司与管理范围。</p>'+artwork+'</div>'+
+   const entry='<div class="hero join55"><div><h1>加入工作台</h1><p>制作成员请向本公司 PM 领取个人申请码。<br>外部 PM 直接提交，由负责人核实所属公司和 PM 身份。</p>'+artwork+'</div>'+
      '<form id="register55" class="panel" autocomplete="off"><div class="row"><h2>申请注册</h2>'+btn('返回登录','signin','','bare')+'</div>'+
      '<small>本人中文名就是登录名。遇到重名，系统会在姓名后加四位数字。</small>'+
      '<div class="fields55"><label>中文姓名<input name="name" required maxlength="40" placeholder="本人中文名，如李明"></label>'+
@@ -662,7 +779,7 @@
    const form=$('register55')
    const refresh=()=>{
      const pm=form.elements.role.value==='pm'
-     $('role55').textContent=pm?'无需申请码。请填公司全称，由负责人核实并审批。':'请向本公司 PM 领取申请码，由 PM 核实身份。'
+     $('role55').textContent=pm?'无需申请码。请填公司全称，由负责人核实并审批。':'请使用本公司 PM 私发的申请码。公司全称及本人中文姓名须与 PM 登记的一致。'
      const code=form.elements.code
      code.value=''
      code.disabled=pm
@@ -737,7 +854,7 @@
    const group=new Map()
    for(const t of items)group.set(t.maker,1+(group.get(t.maker)||0))
    const choices=[...group].sort(([a],[b])=>a.localeCompare(b)).map(([maker,n])=>'<option value="'+esc(maker)+'" '+(maker===maker55?'selected':'')+'>'+esc(maker)+'（'+n+'）</option>').join('')
-   return '<div class="pm55"><div><b>外部 PM　'+esc(user)+'</b><small>仅显示获授权的已发布分段。代填记录保留你的账号，工时和进度归制作人。</small></div>'+
+   return '<div class="pm55"><div><b>外部 PM　'+esc(user)+'</b><small>仅显示本公司已发布且有效的分段。代填或申请调期会记录你的账号，由负责人审核。</small></div>'+
      '<label>制作人<select id="maker55"><option value="">全部制作人（'+group.size+'）</option>'+choices+'</select></label></div>'
  }
  function bind55(){
@@ -777,7 +894,7 @@
  const layoutKey26='vfx.ui.memberLayout26'
  let layout26='manage',pickDay26='',pickJob26=''
  try{const saved=localStorage.getItem(layoutKey26);if(layouts26.some(([k])=>k===saved))layout26=saved}catch{}
- const routeName=k=>k==='members55'?'成员申请':k==='support54'?'工作台助手':k==='batch'?'批量填报':k==='updates'?'审核动态':pm55?'代理工作区':'我的任务'
+ const routeName=k=>k==='members55'?'成员管理':k==='support54'?'工作台助手':k==='batch'?'批量填报':k==='updates'?'审核动态':pm55?'代理工作区':'我的任务'
  // Keep the navigation mounted during live list refreshes. Only changing
  // screens resets its desktop width. No menu preference leaves this tab.
  const rail=$('rail'),toggle=$('railToggle'),opener=$('menuOpen'),shade=$('railShade')
@@ -832,7 +949,7 @@
      if(!nav.firstElementChild){
        nav.innerHTML=tab(pm55?'代理工作区':'我的任务','list','任务','M3 3v18h18 M7 6h8v2H7z M11 12h9v2h-9z M7 17h7')+
          tab('审核动态','updates','审核','M9 5H6a2 2 0 0 0-2 2v13a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V7a2 2 0 0 0-2-2h-3 M9 3h6v4H9z M8 14l3 3 5-6')+
-         (pm55?tab('成员申请','members55','成员','M15 20v-3a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v3 M9 3a4 4 0 1 0 0 8a4 4 0 0 0 0-8 M16 8h6 M19 5v6'):'')+
+         (pm55?tab('成员管理','members55','成员','M15 20v-3a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v3 M9 3a4 4 0 1 0 0 8a4 4 0 0 0 0-8 M16 8h6 M19 5v6'):'')+
          tab('工作台助手','support54','问答','M20 3H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3v4l5-4h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z M7 8h10 M7 13h6')
        $('account').innerHTML='<span class="handle"></span>'+btn('退出','logout','','xbutton')
      }
@@ -1388,7 +1505,7 @@
        '<label for="text54">'+(fresh?'你的问题':'继续追问')+'</label>'+
        '<textarea id="text54" rows="'+(fresh?4:3)+'" autocomplete="off" maxlength="1000" aria-describedby="hint54" placeholder="'+(fresh?'描述你遇到的问题，也可以提出建议':'写下要发给负责人的补充内容')+'"></textarea>'+
        '<small id="hint54">请勿填写密码、激活码、网址、个人信息或项目机密。</small>'+
-       (fresh?(pm55?'<small id="pmHelp55">这里仅使用你本人的账号，请勿粘贴团队成员的私密信息。</small>':'<label for="job54">关联分段 <small>选填</small></label><select id="job54"><option value="">不关联分段</option>'+
+       (fresh?(pm55?'<small id="pmHelp55">此对话仅使用你的 PM 账号。添加成员请到「成员管理」，请勿将申请码或成员隐私发到这里。</small>':'<label for="job54">关联分段 <small>选填</small></label><select id="job54"><option value="">不关联分段</option>'+
          items.map(t=>'<option value="'+esc(t.job)+'">'+esc(t.title)+' · '+esc(t.start)+' 至 '+esc(t.end)+'</option>').join('')+'</select>')+
          buttons(btn('直接联系负责人','contact54')+btn('提问','ask54','','primary')):
          buttons(btn('预览追问','follow54','','primary')))
@@ -1550,7 +1667,7 @@
    if(!ticket){batch49=null;selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed&&name!=='detail'&&(!fromPane||name!==originPage))
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.26.4'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.28.0'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){
@@ -1562,7 +1679,7 @@
    if(name==='detail'||(changed&&name==='list'&&!chosen))drawVisual25()
    else stopVisual25()
  }
- function allowReturn(){return !dirty||confirm(page==='members55'?'离开将放弃未提交的拒绝原因。确定离开？':page==='support54'?'还有未发送的内容，确定放弃？':'填报内容还未提交。确定放弃修改并离开？')}
+ function allowReturn(){return !dirty||confirm(page==='members55'?'离开将放弃尚未提交的姓名或处理原因。确定离开？':page==='support54'?'还有未发送的内容，确定放弃？':'填报内容还未提交。确定放弃修改并离开？')}
  function leaveDetail(target=originPage,now=false){
    if(!now&&close45(()=>leaveDetail(target,true))){goingBack=target;return}
    const ax=scene45?matching45(scene45).indexOf(action45):-1
@@ -1643,10 +1760,14 @@
    try{
     res=await fetch(endpoint,{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',cache:'no-store',signal:AbortSignal.timeout(22000)})
     obj=await res.json()
-   }catch{throw Error(body.op==='register'?'未确认是否送达。请先用申请账号登录查询，或原样重试。':'连接中断，请检查网络。若刚提交，请先刷新任务确认结果。')}
+   }catch{throw Error(body.op==='register'?'未确认是否送达。请先用申请账号登录查询，或原样重试。':'连接中断，请检查网络。若刚提交，请先刷新当前页面核对结果。')}
    ensure(revision===epoch,'登录状态已变化，请重新登录。')
    if((res.status===401||res.status===403||obj?.error==='denied')&&ticket){reset();throw Error('登录已失效或访问已被收回，请重新登录。')}
-   if(body.op==='register'&&['invalid','bad_input'].includes(obj.error))throw Error(body.role==='pm'?'请核对本人中文姓名和公司全称，刷新页面后再试。':'请核对本人中文姓名、公司全称和 PM 私发的成员申请码。')
+   if(body.op==='register'&&['invalid','bad_input'].includes(obj.error))throw Error(body.role==='pm'?'请核对本人中文姓名和公司全称，刷新页面后再试。':'请核对本人中文姓名和公司全称是否与 PM 登记的一致，并使用 PM 私发的最新申请码。')
+   if(['addMember','revokeSeat','disableMember','confirmMember','rejectMember'].includes(body.op)&&!res.ok){
+     if(obj.error==='stale')throw Error('成员或申请状态已变化。请刷新后重新核对。')
+     if(['invalid','bad_input','taken'].includes(obj.error))throw Error('请核对成员信息和当前状态，刷新后再试。')
+   }
    if(body.op==='submit'&&!res.ok&&['job_changed','stale'].includes(obj.error)&&page==='detail'){
      const z=await remote({op:'list',ticket})
      if(ticket&&page==='detail'&&Array.isArray(z.items)&&!z.items.some(t=>t.job===body.job)){
@@ -1746,7 +1867,7 @@
  }
  function chart(rows,receipt){
    const items=scoped55()
-   if(!items.length)return '<section class="panel">'+empty(pm55?'暂无授权分段，请联系负责人核对授权和发布范围。':'暂无已分配的任务。请联系负责人发布，或稍后刷新。')+'</section>'
+   if(!items.length)return '<section class="panel">'+empty(pm55?'暂无本公司已发布的有效分段。':'暂无已分配的任务。请联系负责人发布，或稍后刷新。')+'</section>'
    const valid=items.filter(plan26)
    const min=valid.length?Math.min(...valid.map(t=>di(t.start))):0,end=valid.length?Math.max(...valid.map(t=>di(t.end)))+1:0,unit=Math.max(1,Math.ceil((end-min)/8)),len=8*unit
    const ticks=valid.length?Array.from({length:8},(_,i)=>'<b>'+iso(min+unit*i).slice(5).replace('-','/')+'</b>').join(''):''
@@ -1780,6 +1901,7 @@
  function list(receipt){
    const items=scoped55()
    lastDay49=day26()
+   if(pm55&&!items.length)return firstSteps64()
    const rows=queue26()
    const total=items.reduce((s,t)=>s+Math.round((t.report?.hours||0)*100),0)/100
    const parts=[['rejected','待修改','#b74611'],['todo','未填报','#d28b41'],['pending','待审核','#70839a'],['approved','已通过','#639078'],['closed','已关闭','#a6a598']].map(([id,label,color])=>({id,label,color,n:items.filter(t=>stateName(t)===id).length})).filter(q=>q.n)

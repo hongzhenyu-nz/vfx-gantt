@@ -934,3 +934,41 @@ body[data-view=support54] .heading .tools54{flex:0 0 auto}
 }
 
 .loginName56{padding:16px;margin:16px 0;background:var(--tint,#f2f4f7);border-radius:8px;overflow-wrap:anywhere}.loginName56 b{display:block;font-size:24px;letter-spacing:.035em;margin:6px 0}
+
+/* Company membership. Keep form controls full width on narrow screens. */
+.welcome64{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;padding:clamp(18px,3vw,36px)}
+.welcome64>div>small{font-size:13px;color:var(--blue);font-weight:600}
+.welcome64 h2{font-size:clamp(19px,2vw,24px);margin:6px 0}
+.welcome64 p{color:var(--muted);line-height:1.7}
+.welcome64 ol{list-style:none;grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;border-top:1px solid var(--line);padding:20px 0 0;margin:4px 0 0;counter-reset:steps64}
+.welcome64 li{position:relative;padding-left:36px;counter-increment:steps64}
+.welcome64 li:before{content:counter(steps64);position:absolute;left:0;top:0;display:grid;place-items:center;inline-size:26px;block-size:26px;border-radius:50%;background:var(--tint);color:var(--blue);font-weight:650}
+.welcome64 li small{margin-top:4px}
+#start64{min-height:40px;padding-inline:20px}
+.onboard55{grid-template-columns:minmax(330px,38fr) minmax(0,62fr)}
+.manage64{display:grid;gap:16px;min-width:0}
+.onboard55 .empty{padding:24px 0 12px}
+#create64 .row{gap:8px;align-items:stretch;margin-block:7px}
+#create64 input{margin:0;flex:1 1 132px;min-width:0}
+#create64 button{min-height:40px}
+.codeTitle64{margin-top:20px;color:var(--ink);font-weight:650}
+.onboard55 .active64{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.onboard55 .tools{flex-wrap:wrap;gap:6px;max-width:100%}
+.onboard55 .risk64{color:var(--mist-warn)}
+.onboard55 .row>div{min-width:0;max-width:100%}
+.onboard55 .seatRow55.new64{border-top-color:var(--blue)}
+.onboard55 .seatRow55.new64 b:after{content:'新添加';color:var(--blue);font-weight:500;font-size:12px;margin-left:8px}
+.onboard55 .code55 input{font-family:ui-monospace,Consolas,monospace}
+#removal64{flex-basis:100%;background:var(--soft);padding:12px;border-radius:8px;margin-top:10px}
+#removal64 label{margin-top:10px}
+#removal64 textarea{font-weight:400}
+@container sheet (max-width:820px){
+ .onboard55,.welcome64{grid-template-columns:minmax(0,1fr)}
+ .welcome64 ol{grid-template-columns:minmax(0,1fr);gap:16px}
+ .onboard55 input:not([readonly]),.onboard55 textarea{font-size:16px}
+ .onboard55 .tools{gap:8px}
+ .onboard55 .code55 input{font-size:13px}
+}
+@container sheet (max-width:315px){
+ #create64 .row{display:grid;grid-template-columns:minmax(0,1fr)}
+}
