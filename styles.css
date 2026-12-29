@@ -1136,6 +1136,19 @@ body[data-view=support54] .heading .tools54{flex:0 0 auto}
  #schedule66 .name66{padding-inline:9px}
 }
 
+#create68,.sent68{margin-bottom:16px;overflow-wrap:anywhere;scroll-margin-top:76px}
+#create68 h2,#create68 h3{margin:0 0 5px}
+#create68 input,#create68 select,#create68 label{display:block;width:100%;min-width:0;box-sizing:border-box}
+#create68 input,#create68 select{margin-top:5px}
+#create68>label{margin-top:15px}
+#create68 .buttons66{justify-content:flex-end;margin-top:12px}
+#create68 #error68{color:#b63336;margin-top:8px;font-weight:600;scroll-margin-top:90px}
+#create68 #preview68[hidden]{display:none}
+#create68 .summary68{background:rgba(104,138,168,.10);padding:14px 16px;border-radius:9px;line-height:1.6}
+#create68 .summary68 p{margin:4px 0}
+#create68 .summary68 small,.sent68 small{display:block;line-height:1.65}
+@media(max-width:560px){#create68 .buttons66 button{flex:1 1 auto}#create68 :is(input,select){max-width:100%}#schedule66 .heading>.buttons66{width:100%}}
+
 #affiliation67{max-width:920px;margin:0 auto;display:grid;gap:16px;overflow-wrap:anywhere}
 #affiliation67 .panel{margin:0;min-width:0}
 #affiliation67 .row,#affiliation67 .tools,.set67,.issue67{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between}

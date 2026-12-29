@@ -604,7 +604,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      if(!people.has(person))person=''
      if(anchor===null)anchor=focusDay([...tasks.values()])
    }
-   const head=caption=>lead('基地甘特',caption,'<div class="buttons66">'+btn('公司排期与分派','dispatch65')+btn('调整记录','records66')+btn('刷新','refresh66')+'</div>')
+   const head=caption=>lead('基地甘特',caption,'<div class="buttons66">'+(data?'<button type="button" class="primary" id="newTask68" data-key="newTask68">新建并下达</button>':'')+btn('公司排期与分派','dispatch65')+btn('调整记录','records66')+btn('刷新','refresh66')+'</div>')
    const view=markup=>show('schedule66','<div id="schedule66">'+markup+'</div>')
    const option=(id,text,selected=false)=>'<option value="'+esc(id)+'"'+(selected?' selected':'')+'>'+esc(text)+'</option>'
    function history(){
@@ -681,7 +681,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      const y=scrollY,x=$('gantt66')?.scrollLeft||0,top=$('gantt66')?.scrollTop||0
      finishDrag();editor=null
      view(head(data.company+'　·　在岗基地人员　·　调整排期不会发布任务')+
-       '<section class="panel" id="planner66">'+controls()+chart()+'</section><div id="slot66"></div>'+history())
+       '<div id="slot68"></div><section class="panel" id="planner66">'+controls()+chart()+'</section><div id="slot66"></div>'+history())
      const gantt=$('gantt66')
      if(preserve){scrollTo(0,y);gantt.scrollLeft=x;gantt.scrollTop=top}
      $('person66').onchange=e=>{
@@ -789,6 +789,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    }
    function close(){
      if(!editor)return
+     if(editor.creating){$('slot68').replaceChildren();editor=null;dirty=false;$('newTask68')?.focus({preventScroll:true});return}
      const key=editor.key
      $('slot66').replaceChildren();editor=null;dirty=false
      const button=$('gantt66').querySelector('[data-ref="'+key+'"]')
@@ -862,6 +863,97 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      save.textContent=p.approval?'提交审批':'确认调整'
      save.disabled=!p.changed||!!p.error
    }
+   // New work never takes a request ID, old slot, other tenant or approval flag.
+   function newTask68(){
+     if(!live()||!data||!allowReturn())return
+     close()
+     const options=[...people.values()].filter(p=>p.user)
+     const box=$('slot68')
+     editor={creating:true}
+     const top='<div class="row"><h2>新建并下达</h2>'+btn('关闭','dismiss68','','bare')+'</div>'
+     const input=(id,name,value)=>'<label>'+name+'<input type="date" id="'+id+'" min="'+iso(0)+'" max="'+iso(LAST)+'" value="'+value+'"></label>'
+     const fields='<small>'+esc(data.company)+'　·　仅限本公司已关联账号的在岗基地人员。已有分段请点原任务条办理调期或发单。</small>'+
+       '<label>对外任务名<input id="title68" maxlength="100" autocomplete="off" placeholder="例如　云海 · 能量环起势"></label>'+
+       '<div class="fields66"><label>制作成员<select id="maker68">'+option('','请选择收件人')+
+       options.map(p=>option(p.id,title(p),p.id===person||options.length===1)).join('')+'</select></label>'+
+       input('start68','开始日期',iso(today()))+input('end68','结束日期（含）',iso(today()))+'</div>'+
+       '<div id="error68" role="alert"></div><div class="buttons66"><button id="preview68" type="button" data-key="preview68" class="primary">预览下达</button></div>'+
+       '<div id="draft68" aria-live="polite"></div>'
+     box.innerHTML='<section id="create68" class="panel" tabindex="-1">'+top+(options.length?fields:
+       '<p>暂时没有可接单的制作成员。请到「成员管理」确认本人申请，再到「基地归属」核实档案。</p>'+btn('管理成员','start64','','primary'))+'</section>'
+     const panel=$('create68')
+     if(options.length)panel.oninput=panel.onchange=()=>{
+       dirty=true
+       if(!editor?.creating)return
+       editor.pending=null
+       $('draft68').replaceChildren();$('error68').textContent=''
+       $('preview68').hidden=false
+     }
+     panel.focus({preventScroll:true})
+     panel.scrollIntoView({block:'nearest'})
+   }
+   function info68(){
+     const p=people.get($('maker68').value)
+     const name=$('title68').value.normalize('NFKC').trim().replace(/\s+/gu,' ')
+     const s=$('start68').value,e=$('end68').value
+     const bad=(id,msg)=>{const el=$(id);el.focus();$('error68').textContent=msg;return null}
+     if(!name||name.length>100||!/[\p{L}\p{N}]/u.test(name)||/[<>"'&`\\\u0000-\u001f\u202a-\u202e\u2066-\u2069]/u.test(name))return bad('title68','请填写 100 字内的对外任务名，包含文字或数字，避免标记符号。')
+     if(!p?.user)return bad('maker68','请先选择已关联的收件人。')
+     if(!date(s))return bad('start68','请选择排期范围内的开始日期。')
+     if(!date(e)||s>e)return bad('end68','结束日期不能早于开始日期，也不能超过排期范围。')
+     return {op:'create68',target:p.id,title:name,start:s,end:e}
+   }
+   function preview68(){
+     if(!editor?.creating||!live()||!$('maker68'))return
+     const draft=info68()
+     if(!draft)return
+     const p=people.get(draft.target),s=di(draft.start),e=di(draft.end)
+     const over=loads(p,s,e,null).filter((v,i)=>weekday(s+i)&&v>0).length
+     const note=over?'其中 '+over+' 个工作日已有其他排期，新增后可能超载。':'工作日按每天 1 人天计入甘特负荷。'
+     editor.pending=JSON.stringify(draft)
+     dirty=true
+     $('error68').textContent=''
+     $('preview68').hidden=true
+     $('draft68').innerHTML='<div class="summary68"><small>下达预览　·　'+esc(data.company)+'</small><h3>'+esc(draft.title)+'</h3>'+
+       '<b>'+esc(title(p))+'</b><p>'+esc(time(draft.start,draft.end))+'</p><small class="'+(over?'warn66':'')+'">'+note+
+       ' 仅在工作台新建本公司任务，不会变更其他排期或已有审批。制作人可立即查看并填报。</small></div>'+
+       '<div class="buttons66">'+btn('返回修改','revise68')+btn('确认新建并下达','commit68','','primary')+'</div>'
+     $('draft68').scrollIntoView({block:'nearest'})
+   }
+   function revise68(){
+     if(!editor?.creating||!$('preview68'))return
+     editor.pending=null;$('draft68').replaceChildren();$('preview68').hidden=false;$('title68').focus()
+   }
+   async function commit68(){
+     if(!live()||!editor?.creating||!editor.pending)return
+     const draft=info68()
+     if(!draft||JSON.stringify(draft)!==editor.pending)return revise68()
+     const target=people.get(draft.target)
+     if(!confirm(['确认新建并下达？',data.company,draft.title,plan(target,draft.start,draft.end),'任务会同步到正式甘特，制作成员可以立即填报。'].join('\n')))return
+     const session=epoch,n=++seq,panel=$('create68')
+     if(editor.last!==editor.pending){editor.last=editor.pending;editor.nonce=uuid55()}
+     panel.inert=true
+     try{
+       const r=await remote({...draft,nonce:editor.nonce,ticket})
+       if(!live()||session!==epoch||n!==seq)return
+       validate(r)
+       const t=r.tasks.find(x=>x.key===r.createdKey&&x.published&&x.order&&x.person===target.id&&x.title===draft.title)
+       ensure(t,'未取得完整派单回执。请刷新并查看公司排期与分派。')
+       adopt66(r)
+       person='';anchor=di(t.start);selection.clear();maker55=kind=pickDay26=pickJob26=''
+       render()
+       $('slot68').innerHTML='<section class="panel row sent68"><div><b>已新建并下达　'+esc(t.title)+'</b><small>'+esc(plan(target,t.start,t.end))+'</small></div>'+
+        '<div class="buttons66">'+btn('查看任务','edit66',t.key)+btn('公司排期与分派','dispatch65')+'</div></section>'
+       const node=$('gantt66').querySelector('[data-ref="'+t.key+'"]')
+       if(node)node.scrollIntoView({block:'nearest',inline:'nearest'})
+     }catch(e){
+       if(live()&&session===epoch&&n===seq){
+         $('error68').textContent=e.message+' 如未收到回执，请先核对公司排期与分派。'
+         $('error68').scrollIntoView({block:'nearest'})
+       }else if(!ticket)throw e
+     }finally{panel.inert=false}
+   }
+
    function outgoing67(t){
      if(t.published)return ''
      if(t.order)return '<div class="issue67">已有下达记录。'+btn('到公司排期与分派','dispatch65')+'</div>'
@@ -928,6 +1020,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      }
    }
    return {open,clear,actions:{
+     newTask68,preview68,revise68,commit68,dismiss68:()=>{if(allowReturn())close()},
      schedule66:()=>exitTo('schedule66'),refresh66:()=>exitTo('schedule66'),
      prev66:()=>shift(anchor-7),next66:()=>shift(anchor+7),now66:()=>shift(today()),
      locate66:k=>{if(live()&&tasks?.has(k))shift(tasks.get(k).s)},
@@ -2304,7 +2397,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    if(!ticket){batch49=null;selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed&&name!=='detail'&&(!fromPane||name!==originPage))
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.31.0'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.32.0'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){
@@ -2406,6 +2499,11 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    }catch{throw Error(body.op==='register'?'未确认是否送达。请先用申请账号登录查询，或原样重试。':'连接中断，请检查网络。若刚提交，请先刷新当前页面核对结果。')}
    ensure(revision===epoch,'登录状态已变化，请重新登录。')
    if((res.status===401||res.status===403||obj?.error==='denied')&&ticket){reset();throw Error('登录已失效或访问已被收回，请重新登录。')}
+   if(body.op==='create68'&&!res.ok){
+     if(obj.error==='taken')throw Error('本公司已有同名记录，请核对派单和历史任务，避免重复下达。')
+     if(res.status===409)throw Error('人员、权限或任务状态已变化，请先刷新甘特核对。')
+     if(res.status===400)throw Error('请核对任务名、收件人及起止日期。')
+   }
    if(body.op==='claim67'&&!res.ok&&res.status===409)throw Error('暂不能设置，请刷新核对。已有档案、重名或不确定时请提交归属核实。')
    if(body.op==='issue67'&&!res.ok&&res.status===409)throw Error('该分段暂不能发单，请刷新核对成员、下达状态及审批限制。')
    if(body.op==='move66'&&!res.ok){
