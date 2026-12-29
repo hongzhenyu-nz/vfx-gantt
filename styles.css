@@ -1135,6 +1135,17 @@ body[data-view=support54] .heading .tools54{flex:0 0 auto}
  #gantt66{--name66:125px;--min66:43px}
  #schedule66 .name66{padding-inline:9px}
 }
+
+#affiliation67{max-width:920px;margin:0 auto;display:grid;gap:16px;overflow-wrap:anywhere}
+#affiliation67 .panel{margin:0;min-width:0}
+#affiliation67 .row,#affiliation67 .tools,.set67,.issue67{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between}
+#affiliation67 .row>div,.set67>label,.set67>div,.issue67>label{flex:1 1 310px;min-width:0}
+#affiliation67 h2{margin:0 0 4px}
+#affiliation67 small,.issue67 small{display:block;line-height:1.7}
+#affiliation67 .tools,.set67,.issue67{border-top:1px solid #8999ac42;margin-top:15px;padding-top:14px;align-items:flex-end}
+#affiliation67 input,#affiliation67 select,.issue67 input{display:block;margin-top:6px;width:100%;min-width:0}
+#affiliation67 .reply67{color:#af621b}
+@media(max-width:600px){.set67 button,.issue67 button{width:100%}#affiliation67{gap:10px}.acct67{padding:16px}}
 @container sheet (max-width:600px){
  #schedule66 :is(.filters66,.buttons66){gap:7px}
  #schedule66 .buttons66 button{min-height:40px;padding-inline:9px}
