@@ -1071,17 +1071,20 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
           (options.length?'<div class="set67"><label>已有可信归属的基地档案<select id="person67_'+i+'"><option value="">请选择本人档案</option>'+
            options.map(o=>'<option value="'+esc(o.token)+'">'+esc(o.label)+' · '+(o.proof==='order'?'本公司有效下达':'负责人已确认')+'</option>').join('')+'</select></label>'+action('bind')+'</div>':'')+
           '<div class="set67"><div><b>首次加入基地</b><small>仅限没有旧档案的新人。创建独立档案，不继承任何历史排期。</small></div>'+action('new')+'</div>'+
-          '<div class="set67"><label>有旧档案，但找不到可靠对应<input id="note67_'+i+'" maxlength="300" placeholder="填写可核实的项目代号或合作记录"></label>'+action('check')+'</div>'
+          '<div class="set67"><label>记录不足或归属有争议时，请负责人协助<input id="note67_'+i+'" maxlength="300" placeholder="填写可核实的项目代号或合作记录"></label>'+action('check')+'</div>'
        }else if(a.state==='pending')choices='<small>旧档待核实，仍可在基地甘特新建并下达。新单不会继承历史。</small>'
        else if(a.state==='blocked')choices='<small>此档案暂不可由 PM 操作，请联系负责人核对。</small>'
        else if(a.fixed)choices='<small>负责人已指定本公司管理。变更指定需联系负责人。</small>'
        else choices='<div class="tools">'+(a.state==='paused'?action('resume'):(a.managed?'':action('include'))+action('pause'))+'</div>'
-       if(a.temporary)choices='<p>新单已独立排期。'+(a.pending69?'旧档待核实，不影响新单。':'如需衔接旧档，可单独提交核实。')+'</p>'+choices+
-         (a.pending69||a.state!=='active'?'':'<div class="set67"><label>旧档核实依据<input id="note67_'+i+'" maxlength="300" placeholder="填写项目代号或合作记录"></label>'+action('check')+'</div>')
+       if(a.temporary)choices='<p>新单已独立排期。'+(a.pending69?'旧档待核实，不影响新单。':'关联后新单和历史排期将归到同一人。')+'</p>'+choices+
+         (a.pending69||a.state!=='active'?'':'<div class="set67"><label>例外情况请负责人协助<input id="note67_'+i+'" maxlength="300" placeholder="填写项目代号或合作记录"></label>'+action('check')+'</div>')
+       if(a.state==='open'||a.state==='pending'||a.temporary&&a.state==='active')choices=
+         '<div class="set67"><div><b>接续已有基地档案</b><small>'+(a.pending69?'在原申请上补充两项历史排期，无需重新提交。':'准备两项原始排期，核对通过后由本公司 PM 确认关联。')+'</small></div>'+
+         btn(a.pending69?'继续核实旧档':'核实旧档','proof71',String(i),'primary')+'</div><div class="form71"></div>'+choices
        return '<section class="panel acct67" data-idx="'+i+'">'+title+choices+'</section>'
      }).join('')
      show('members55',lead('基地归属',company+'　·　只显示本公司已确认的制作账号',btn('返回成员管理','members55')+btn('刷新','claims67'))+
-       '<div id="affiliation67"><div class="panel row"><div><b>新单可直接下达，旧档单独核实</b><small>已有可信关联会自动纳入。关联不会发单，也不会审批工时。请勿填写密码、申请码或个人证件。</small></div>'+scheduleEntry66+'</div>'+
+       '<div id="affiliation67"><div class="panel row"><div><b>新单可直接下达，旧档单独核实</b><small>PM 可核实本人旧档。关联不会发单，也不会审批工时。请勿填写密码、申请码或个人证件。</small></div>'+scheduleEntry66+'</div>'+
        (tiles||'<section class="panel">'+empty('请先在成员管理添加成员，私发个人申请码，等本人注册后确认其申请。')+'</section>')+'</div>')
      const box=active()
      panels.set(box,result)
@@ -1124,7 +1127,59 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        toast(found?'已更新 · '+a.user+' · '+statuses[found.state]:'成员状态已变化，请刷新核对。',!found)
      }finally{box.inert=false}
    }
-   const actions={claims67:()=>open()}
+   const proofs=new WeakMap()
+   function evidence(i){
+     const box=active(),a=panels.get(box)?.accounts[i],el=box?.querySelector('.acct67[data-idx="'+i+'"] .form71')
+     ensure(a&&el,'请刷新后重新选择。')
+     for(const other of box.querySelectorAll('.form71'))if(other!==el&&other.childElementCount){
+       if(!confirm('切换账号将清空当前核实内容，继续吗？'))return
+       other.replaceChildren();proofs.delete(other)
+     }
+     proofs.delete(el)
+     el.innerHTML='<div class="proof71"><b>核对两项不同的历史任务</b><p>请按原排期填写该成员的完整任务名和个人起止日期，含结束当天。两项均须在你和成员注册前已结束。PM 自建、后改的排期不能作为依据。</p>'+
+      [0,1].map(j=>'<div class="item71"><label>任务 '+(j+1)+' · 完整名称<input autocomplete="off" maxlength="200" placeholder="按原排期填写" id="oldTitle71_'+j+'"></label>'+
+       '<label>开始日期<input type="date" id="oldStart71_'+j+'"></label><label>结束日期<input type="date" id="oldEnd71_'+j+'"></label></div>').join('')+
+      '<div class="row"><small>仅核验两项是否共同匹配，不展示候选名单。每个账号半小时内最多核对 5 次。</small>'+btn('核对记录','match71',i,'primary')+'</div><p role="status" class="result71"></p></div>'
+     el.scrollIntoView({block:'nearest'})
+     $('oldTitle71_0').focus({preventScroll:true})
+   }
+   async function verify71(i,bind){
+     const box=active(),model=panels.get(box),a=model?.accounts[i],el=box?.querySelector('.acct67[data-idx="'+i+'"] .form71')
+     ensure(a&&el,'请刷新后重新选择。')
+     const cmd={op:bind?'bind71':'match71',app:a.app,appRev:a.appRev}
+     if(bind){
+       const proof=proofs.get(el)
+       ensure(proof&&$('same71')?.checked,'请先确认本人和公司归属。')
+       if(!confirm(['确认将旧档关联到以下制作账号？',model.company,a.name+' · 登录名 '+a.user,'公司 PM 可管理此人排期。保留已有新单和填报，不会自动下达历史任务。负责人将收到站内通知。'].join('\n')))return
+       Object.assign(cmd,proof,{confirm:true})
+     }else{
+       for(const j of [0,1]){
+         const title=$('oldTitle71_'+j).value.trim(),start=$('oldStart71_'+j).value,end=$('oldEnd71_'+j).value
+         ensure(title.length>=2&&start&&end&&start<=end,'请补全任务 '+(j+1)+' 的名称和有效起止日期。')
+         cmd['title'+(j+1)]=title;cmd['start'+(j+1)]=start;cmd['end'+(j+1)]=end
+       }
+       ensure(cmd.title1!==cmd.title2,'请填写两个不同的任务名称。')
+     }
+     const n=++revision55,session=epoch
+     box.inert=true
+     try{
+       const r=await remote({...cmd,ticket})
+       if(n!==revision55||session!==epoch||box!==active())return
+       if(bind){
+         proofs.delete(el);dirty=false;draw(r)
+         const done=r.accounts.some(x=>x.app===a.app&&x.state==='active'&&!x.temporary)
+         toast(done?'已关联 · '+a.user+' 的有效排期可在基地甘特查看。':'请刷新核对最新归属。',!done)
+       }else if(!r.matched){
+         el.querySelector('.result71').textContent=r.limited?'核对次数已达上限，请 30 分钟后再试。':'未能唯一核实。请检查原始记录。资料不足或有冲突时请联系负责人，原状态保留。'
+       }else{
+         proofs.set(el,{proof:r.proof,nonce:uuid55()})
+         el.innerHTML='<div class="proof71"><b>两项排期已匹配同一份旧档</b><p>'+esc(model.company+'　·　'+a.name+'　·　登录名 '+a.user)+'</p><p>关联后可管理有效排期，保留新单和已批填报。历史任务不会自动下达。请在 10 分钟内确认。</p>'+
+           '<label class="same71"><input type="checkbox" id="same71">我已确认是本人，且归属本公司</label><div class="row">'+btn('重新核对','proof71',i)+btn('确认关联','bind71',i,'primary')+'</div></div>'
+         el.scrollIntoView({block:'nearest'})
+       }
+     }finally{box.inert=false}
+   }
+   const actions={claims67:()=>open(),proof71:evidence,match71:i=>verify71(i,false),bind71:i=>verify71(i,true)}
    for(const name of Object.keys(labels))actions[name+'67']=i=>commit(name,i)
    return {actions,open}
  })()
@@ -2425,7 +2480,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    if(!ticket){batch49=null;selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed&&name!=='detail'&&(!fromPane||name!==originPage))
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.34.0'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.35.0'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){
