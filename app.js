@@ -864,6 +864,8 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      save.disabled=!p.changed||!!p.error
    }
    // New work never takes a request ID, old slot, other tenant or approval flag.
+   const sources70={auto:'已有排期',manual:'手动开放',pm:'本公司自建'}
+   const scope70=x=>x.label+' · '+(sources70[x.source]||'手动开放')
    function newTask68(){
      if(!live()||!data||!allowReturn())return
      close()
@@ -872,8 +874,9 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      const choose=()=>{
        const filter=$('search69').value.normalize('NFKC').trim().toLowerCase()
        const found=parents.filter(x=>x.label.normalize('NFKC').toLowerCase().includes(filter))
-       $('parent69').innerHTML=option('','独立任务（不关联）')+found.map(x=>option(x.id,x.label)).join('')
-       $('hint69').textContent=!parents.length?'本公司暂无可关联的大需求，可直接下达独立任务。':!found.length?'没有匹配的大需求，已切回独立任务。':'可选 '+found.length+' 项。更改搜索词后请重新选择，原需求内容和排期保持不变。'
+       $('parent69').innerHTML=option('','独立任务（不关联）')+found.map(x=>option(x.id,scope70(x))).join('')+option('new70','＋ 新建大需求')
+       $('nameField70').hidden=true
+       $('hint69').textContent=!parents.length?'本公司暂无可关联的大需求。可选择「＋ 新建大需求」或直接下达独立任务。':!found.length?'没有匹配项，可选择「＋ 新建大需求」。':'可选 '+found.length+' 项。更改搜索词后请重新选择，原需求内容和排期保持不变。'
      }
      const box=$('slot68')
      editor={creating:true,recipients:new Map(options.map(p=>[p.id,p]))}
@@ -884,7 +887,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        '<div class="fields66"><label>制作成员<select id="maker68">'+option('','请选择收件人')+
        options.map(p=>option(p.id,title(p)+(p.isolated?(p.pending?" · 旧档待核实":" · 独立排期"):""),p.id===person||options.length===1)).join('')+'</select></label>'+
        input('start68','开始日期',iso(today()))+input('end68','结束日期（含）',iso(today()))+'</div>'+
-       '<div class="link69"><label>查找大需求（选填）<input type="search" id="search69" maxlength="100" placeholder="按对外名称查找"'+(!parents.length?' disabled':'')+'></label><label>关联大需求<select id="parent69"></select></label></div><small id="hint69"></small>'+
+       '<div class="link69"><label>查找大需求（选填）<input type="search" id="search69" maxlength="100" placeholder="按对外名称查找" ></label><label>关联大需求<select id="parent69"></select></label></div><label id="nameField70" hidden>新大需求名称<input id="name70" maxlength="80" autocomplete="off" placeholder="填写可对外展示的名称，本公司可重复选用"></label><small id="hint69"></small>'+
        '<div id="error68" role="alert"></div><div class="buttons66"><button id="preview68" type="button" data-key="preview68" class="primary">预览下达</button></div>'+
        '<div id="draft68" aria-live="polite"></div>'
      box.innerHTML='<section id="create68" class="panel" tabindex="-1">'+top+(options.length?fields:
@@ -895,6 +898,11 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        dirty=true
        if(!editor?.creating)return
        editor.pending=null
+       const add=$('parent69').value==='new70'
+       $('nameField70').hidden=!add
+       if(add)$('hint69').textContent='确认下达时一并创建，仅本公司 PM 可复用，不会取得同名旧档的权限。'
+       else if($('parent69').value)$('hint69').textContent='新单关联所选大需求，原有排期不变。'
+       else if(!$('search69').value)$('hint69').textContent='独立任务不关联大需求。可选择已有项或「＋ 新建大需求」。'
        $('draft68').replaceChildren();$('error68').textContent=''
        $('preview68').hidden=false
      }
@@ -910,6 +918,12 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      if(!p?.user)return bad('maker68','请先选择已确认的收件人。')
      if(!date(s))return bad('start68','请选择排期范围内的开始日期。')
      if(!date(e)||s>e)return bad('end68','结束日期不能早于开始日期，也不能超过排期范围。')
+     if($('parent69').value==='new70'){
+       const newGroup=$('name70').value.normalize('NFKC').trim().replace(/\s+/gu,' ')
+       if(!newGroup||newGroup.length>80||!/[\p{L}\p{N}]/u.test(newGroup)||/[<>"'&\x60\\\u0000-\u001f\u202a-\u202e\u2066-\u2069]/u.test(newGroup))return bad('name70','请填写 80 字内的大需求名称，避免特殊标记。')
+       if(data.parents69?.some(x=>x.label.normalize('NFKC').trim().replace(/\s+/gu,' ').toLowerCase()===newGroup.toLowerCase()))return bad('name70','已有同名大需求，请在上方选择已有项，或用批次区分。')
+       return {op:'create68',target:p.id,title:name,start:s,end:e,newGroup}
+     }
      if($('parent69').value&&!par)return bad('parent69','请重新选择大需求。')
      return {op:'create68',...(par?{parent:par.id,parentRev:par.rev}:{}),target:p.id,title:name,start:s,end:e}
    }
@@ -920,7 +934,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      const p=editor.recipients.get(draft.target),s=di(draft.start),e=di(draft.end)
      const over=loads(p,s,e,null).filter((v,i)=>weekday(s+i)&&v>0).length
      const note=over?'其中 '+over+' 个工作日已有其他排期，新增后可能超载。':'工作日按每天 1 人天计入甘特负荷。'
-     editor.scope=draft.parent?'关联大需求 · '+data.parents69.find(x=>x.id===draft.parent).label:'独立任务'
+     editor.scope=draft.newGroup?'新建大需求 · '+draft.newGroup:draft.parent?'关联大需求 · '+scope70(data.parents69.find(x=>x.id===draft.parent)):'独立任务'
      editor.pending=JSON.stringify(draft)
      dirty=true
      $('error68').textContent=''
@@ -959,7 +973,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        if(node)node.scrollIntoView({block:'nearest',inline:'nearest'})
      }catch(e){
        if(live()&&session===epoch&&n===seq){
-         $('error68').textContent=e.message+' 如未收到回执，请先核对公司排期与分派。'
+         $('error68').textContent=(draft.newGroup?'请检查大需求名或任务名是否重复，刷新确认公司现有分组。':'')+e.message+' 如未收到回执，请先核对公司排期与分派。'
          $('error68').scrollIntoView({block:'nearest'})
        }else if(!ticket)throw e
      }finally{panel.inert=false}
@@ -2411,7 +2425,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    if(!ticket){batch49=null;selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed&&name!=='detail'&&(!fromPane||name!==originPage))
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.33.0'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.34.0'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){

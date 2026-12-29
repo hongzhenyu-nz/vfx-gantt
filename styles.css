@@ -1135,6 +1135,7 @@ body[data-view=support54] .heading .tools54{flex:0 0 auto}
  #gantt66{--name66:125px;--min66:43px}
  #schedule66 .name66{padding-inline:9px}
 }
+#create68 #nameField70[hidden]{display:none!important}#create68 #nameField70{display:block;margin:10px 0}#create68 #name70{width:100%;min-width:0}
 #create68 .link69{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:12px;margin-top:10px}
 #create68 .link69 :is(input,select,label){min-width:0;max-width:100%;width:100%}
 #create68 #hint69{display:block;margin:6px 0 10px}
