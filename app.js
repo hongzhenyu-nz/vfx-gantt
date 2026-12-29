@@ -566,14 +566,15 @@
  function clearMembers55(){
    revision55++;members64=null;revoke64=null;attempts64.clear()
  }
+ const dispatchEntry65='<button id="dispatchEntry65" type="button" class="primary" data-key="dispatch65">公司排期与分派</button>'
  function firstSteps64(){
    show('list',lead('代理工作区','外部 PM　'+user,btn('刷新','reload'))+
-    '<section class="panel welcome64"><div><small>公司成员</small><h2>从添加第一位制作成员开始</h2>'+
-    '<p>已有成员可直接查看申请和开通状态。不必等任务发布，就能先让成员加入。</p></div>'+
-    '<button id="start64" type="button" data-key="start64" class="primary">管理成员</button>'+
+    '<section class="panel welcome64"><div><small>公司协作</small><h2>确认成员后，查看公司排期并分派任务</h2>'+
+    '<p>任务分派后会出现在这里。没有任务时，也可以先让成员加入。</p></div>'+
+    '<div class="entry65"><button id="start64" type="button" data-key="start64">管理成员</button>'+dispatchEntry65+'</div>'+
     '<ol><li><b>添加成员</b><small>填写成员本人的中文姓名，生成个人申请码。</small></li>'+
     '<li><b>确认申请</b><small>私发申请码及公司全称，等对方注册后核实身份。</small></li>'+
-    '<li><b>代填任务</b><small>负责人关联排期并发布分段后，这里会显示本公司任务。</small></li></ol></section>')
+    '<li><b>分派任务</b><small>收到公司任务后，核对排期与本人登录名，关联并分派。</small></li></ol></section>')
  }
  function draft64(){
    const notes=new Map()
@@ -603,7 +604,8 @@
  }
  function roster64(active){
    return '<section class="panel" id="roster64"><h2>已开通成员 · '+active.length+'</h2>'+
-    '<small>待关联排期的成员可以登录。请将完整登录名提供给负责人，关联排期并发布任务后即可填报。</small>'+
+    '<small>待关联排期的成员可以登录。收到公司任务后，到「公司排期与分派」核对完整登录名并分派。</small>'+
+    '<div class="sp">'+dispatchEntry65+'</div>'+
     (active.map((a,i)=>'<div class="active64 row"><div><b>'+esc(a.name)+'</b><small>登录名　'+esc(a.user)+'</small></div>'+
      '<div class="tools"><span class="tag">'+(a.linked?'已关联排期':'待关联排期')+'</span>'+btn('停用','remove64',i,'bare risk64')+'</div></div>').join('')||empty('暂无已开通的成员。'))+'</section>'
  }
@@ -740,7 +742,175 @@
    if(!confirm('确认在「'+members64.company+'」'+prompt+'？\n'+impact+'\n原因　'+reason))return
    return changeMembers64({...cmd,reason},cmd.op==='revokeSeat'?'已撤销申请码。':'已停用成员账号。')
  }
+ // Only render the company's explicit projection. Never match a member by display name.
+ const dispatch65=(()=>{
+   const phrases={unlinked:'待关联',waiting:'待分派',assigned:'已分派',stale:'异常'}
+   const page65=()=>!!ticket&&pm55&&page==='dispatch65'
+   let data=null,seq=0,person='',phase65='',editor=null
+   const clear=()=>{seq++;data=editor=null;person=phase65=''}
+   const command=o=>o.state==='unlinked'?'关联并分派':o.state==='assigned'?'转派':'分派'
+   const updateKey=o=>o.app?'app/'+o.app:'label/'+o.label
+   const maker=o=>o.label+(o.user?' · 登录名 '+o.user:'')
+   const span=o=>o.start+' 至 '+o.end
+   const eligible=(o,a)=>!o.locked&&o.state!=='stale'&&(o.state==='unlinked'?!a.linked:
+      a.linked&&(o.state!=='assigned'||a.id!==o.app)&&(!o.fixed||a.id===o.app))
+   const header=title=>lead('公司排期与分派',title,'<div class="tools65">'+btn('返回代填','proxy65')+btn('管理成员','start64')+btn('刷新','refresh65')+'</div>')
+   const view=body=>show('dispatch65','<div id="dispatch65">'+body+'</div>')
+   function validate(result){
+     const ok=x=>x&&typeof x.id==='string'&&x.id&&Number.isSafeInteger(x.rev)&&x.rev>0
+     ensure(result&&typeof result.company==='string'&&result.company&&Array.isArray(result.orders)&&Array.isArray(result.members)&&
+       result.orders.every(o=>ok(o)&&Object.hasOwn(phrases,o.state)&&typeof o.title==='string'&&typeof o.label==='string'&&
+         typeof o.locked==='boolean'&&di(o.start)<=di(o.end))&&result.members.every(a=>ok(a)&&a.name&&a.user&&typeof a.linked==='boolean')&&
+       [result.members,result.orders].every(rows=>new Set(rows.map(r=>r.id)).size===rows.length),'排期或成员清单不完整，请刷新核对。')
+     if(data&&result.company!==data.company){reset();throw Error('公司归属已变化，请重新登录。')}
+     return result
+   }
+   function controls(){
+     const choices=new Map(data.orders.map(o=>[updateKey(o),maker(o)]))
+     if(!choices.has(person))person=''
+     const entries=[...choices].sort((a,b)=>a[1].localeCompare(b[1],'zh-CN')).map(([id,name])=>'<option value="'+esc(id)+'" '+(person===id?'selected':'')+'>'+esc(name)+'</option>')
+     const rows=data.orders.filter(o=>!person||updateKey(o)===person)
+     const buttons=[['','全部'],...Object.entries(phrases)].map(([k,label])=>'<button type="button" data-key="phase65" data-ref="'+k+'" aria-pressed="'+(phase65===k)+'">'+
+       label+'<b>'+rows.filter(o=>!k||o.state===k).length+'</b></button>').join('')
+     return '<div class="controls65"><div class="counts65" role="group" aria-label="分派状态">'+buttons+'</div>'+
+       '<select id="person65" aria-label="按排期制作人筛选"><option value="">全部排期制作人</option>'+entries.join('')+'</select></div>'
+   }
+   function timeline(){
+     const rows=data.orders.filter(o=>(!person||updateKey(o)===person)&&(!phase65||o.state===phase65))
+       .sort((a,b)=>a.start.localeCompare(b.start)||a.end.localeCompare(b.end)||a.title.localeCompare(b.title,'zh-CN'))
+     if(!rows.length)return '<section class="panel" id="gantt65">'+
+       (data.orders.length?'<div class="empty">此筛选下暂无任务。'+btn('显示全部','clear65','','bare')+'</div>':
+       empty('暂无下达给本公司的任务。可先在「成员管理」添加制作成员，或稍后刷新。'))+'</section>'
+     const min=di(rows[0].start),max=rows.reduce((hi,o)=>Math.max(hi,di(o.end)),min)
+     const unit=Math.ceil((max-min+1)/6),len=unit*6
+     const labels=Array.from({length:6},(_,i)=>'<span>'+iso(min+unit*i).slice(5).replace('-','/')+'</span>').join('')
+     const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'})
+     const offset=(Date.parse(today+'T00:00:00Z')-Date.parse(iso(min)+'T00:00:00Z'))/864e5
+     const line=offset>=0&&offset<len?'<i class="today65" style="left:'+((offset+.5)*100/len)+'%"></i>':''
+     const lane='<i class="tick65"></i>'.repeat(6)
+     return '<section id="gantt65" aria-label="公司任务甘特图"><div class="axis65"><span>任务与排期制作人</span><div>'+labels+'</div><span>分派状态</span></div>'+
+       rows.map(o=>{
+         const start=di(o.start),end=di(o.end),x=(start-min)*100/len,w=(end+1-start)*100/len
+         const off=o.state==='stale'||o.locked||o.state==='assigned'&&o.fixed
+         const why=o.reason||(o.state==='stale'?'排期已变更，请联系负责人核对。':off?'不可转派，如需调整请联系负责人。':'')
+         const action=off?'':btn(command(o),'choose65',o.id,o.state==='assigned'?'':'primary')
+         return '<article class="order65" data-phase="'+o.state+'"><div><b>'+esc(o.title)+'</b><small>'+esc(maker(o))+'</small><small>'+esc(span(o))+'</small></div>'+
+           '<div class="track65" aria-hidden="true">'+lane+'<i class="band65" style="left:'+x+'%;width:'+w+'%"></i>'+line+'</div>'+
+           '<div class="action65"><div class="tools65"><b>'+phrases[o.state]+'</b>'+action+'</div>'+(why?'<small>'+esc(why)+'</small>':'')+'</div></article>'
+       }).join('')+'</section><small class="legend65">计划区间　'+iso(min)+' 至 '+iso(min+len-1)+'　每格 '+unit+' 天'+
+       (line?'　<i></i>今天 '+esc(today):'')+'</small>'
+   }
+   function render(){
+     editor=null
+     const toolbar=controls()
+     const title=data.company+'　·　只显示下达给本公司的任务'
+     view(header(title)+toolbar+timeline())
+     $('person65').onchange=e=>{
+       if(busy||!allowReturn()){e.target.value=person;return}
+       person=e.target.value;phase65='';render();$('person65').focus({preventScroll:true})
+     }
+   }
+   function failed(message){
+     data=editor=null
+     view(header('暂时无法核对公司排期')+'<section class="panel">'+empty(message)+'</section>')
+   }
+   async function open(quiet=false){
+     ensure(ticket&&pm55,'请使用已获批的外部 PM 账号。')
+     if(quiet&&(!page65()||busy||!data))return
+     if(!page65())view(header('正在核对公司和分段…'))
+     const n=++seq,session=epoch
+     const live=()=>n===seq&&session===epoch&&page65()&&(!quiet||!busy)
+     try{
+       const result=await remote({op:'dispatch65',ticket})
+       if(!live())return
+       validate(result)
+       if(quiet&&JSON.stringify(result)===JSON.stringify(data))return
+       const top=scrollY,interrupted=quiet&&editor
+       data=result;render()
+       if(interrupted)toast('成员或排期已更新，请重新核对后提交。',true)
+       else if(quiet)scrollTo(0,top)
+     }catch(e){
+       if(live())failed(e.message)
+       if(!quiet||!ticket)throw e
+     }
+   }
+   function cancel(focus=true){
+     const el=$('editor65'),row=el?.previousElementSibling
+     row?.classList.remove('current65')
+     el?.remove();editor=null;dirty=false
+     if(focus)row?.querySelector('[data-key=choose65]')?.focus()
+   }
+   function choose(id){
+     const o=data?.orders.find(x=>x.id===id)
+     ensure(page65()&&o&&!o.locked&&o.state!=='stale','排期已变化，请刷新核对。')
+     if(!allowReturn())return
+     const control=[...v.querySelectorAll('[data-key=choose65]')].find(el=>el.dataset.ref===id)
+     const row=control?.closest('.order65')
+     ensure(row,'请刷新排期后重试。')
+     cancel(false)
+     const candidates=data.members.filter(a=>eligible(o,a)),first=o.state==='unlinked',change=o.state==='assigned'
+     editor={o,candidates}
+     row.classList.add('current65')
+     const preferred=!change&&!first&&candidates.find(a=>a.id===o.app)
+     const options=candidates.map(a=>'<option value="'+esc(a.id)+'" '+(a===preferred?'selected':'')+'>'+esc(a.name)+' · 登录名 '+esc(a.user)+'</option>').join('')
+     const instruction=first?'关联后，同一制作人的其他分段也会使用这个账号。遇到同名，请核实完整登录名和任务日期。无法区分时请先联系负责人。':
+       change?'仅可转给本公司已关联排期的成员。转派后原成员将不再看到这个分段。':
+       o.fixed?'此任务须分派给已关联的制作成员，请核对完整登录名。':'核对登录名后分派。选择其他已关联成员时，此分段的排期制作人将随之变更。'
+     const none=first?'暂无待关联的成员。请先在「成员管理」确认申请，已有账号关联不符请联系负责人。':'没有可选的已关联成员，请先核对其他排期的人员关联，或联系负责人。'
+     const panel=document.createElement('section')
+     panel.id='editor65'
+     panel.innerHTML='<h2>'+command(o)+' · '+esc(o.title)+'</h2><p>'+esc(data.company)+'　·　排期制作人　'+esc(maker(o))+'</p>'+
+       '<small>'+esc(span(o))+'</small>'+(options?'<label>选择本公司制作成员<select id="assignee65"><option value="">请选择完整登录名</option>'+options+'</select></label>'+
+       '<small>'+instruction+'</small><div class="prompt65" id="preview65" aria-live="polite"></div>'+
+       (first?'<label class="check65"><input type="checkbox" id="same65">我已核实所选账号和排期制作人是同一人</label>':''):'<p>'+none+'</p>')+
+       '<div class="tools65">'+btn('取消','cancel65')+(options?btn('确认'+command(o),'commit65','','primary'):btn('管理成员','start64'))+'</div>'
+     row.after(panel)
+     const select=$('assignee65')
+     if(select){
+       function sync(){
+         const a=candidates.find(x=>x.id===select.value)
+         if($('same65'))$('same65').checked=false
+         $('preview65').textContent=a?'收件人　'+a.name+'　·　登录名 '+a.user:''
+         dirty=!!a
+       }
+       select.onchange=sync;sync()
+       select.focus({preventScroll:true})
+     }
+     panel.scrollIntoView({block:'nearest'})
+   }
+   async function commit(){
+     ensure(page65()&&editor&&data,'请刷新后重新选择。')
+     const {o,candidates}=editor,select=$('assignee65'),check=$('same65')
+     const a=candidates.find(x=>x.id===select?.value)
+     ensure(a&&eligible(o,a),'请选择可分派的成员。')
+     const first=o.state==='unlinked',moving=o.app&&o.app!==a.id
+     ensure(!first||check?.checked,'请核对账号和排期制作人，勾选确认是同一人。')
+     const effect=first?'确认关联为同一人并发布这个分段？':moving?'确认将这个分段的制作人改为所选成员并发布？':'确认将这个分段分派给所选成员？'
+     if(!confirm(data.company+'　·　'+o.title+'\n'+span(o)+'\n排期制作人　'+maker(o)+'\n收件人　'+a.name+'　·　登录名 '+a.user+'\n\n'+effect))return
+     select.disabled=true;if(check)check.disabled=true
+     const session=epoch,n=++seq,live=()=>n===seq&&session===epoch&&page65()
+     try{
+       const result=await remote({op:'assign65',ticket,id:o.id,rev:o.rev,app:a.id,appRev:a.rev,nonce:uuid55()})
+       if(!live())return
+       validate(result)
+       ensure(result.orders.some(x=>x.id===o.id&&x.state==='assigned'&&x.app===a.id),'分派状态已变化，请刷新确认最新收件人。')
+       data=result;phase65=person=maker55=kind=pickDay26=pickJob26='';selection.clear();render()
+       toast('已分派给 '+a.user+'。点「返回代填」查看最新任务。')
+     }catch(e){
+       if(live())failed(e.message+' 请刷新核对分派结果。')
+       if(live()||!ticket)throw e
+     }
+   }
+   return {open,clear,actions:{
+     dispatch65:()=>exitTo('dispatch65'),refresh65:()=>exitTo('dispatch65'),
+     proxy65:()=>{maker55=kind=pickDay26=pickJob26='';return exitTo('list')},
+     phase65:k=>{if(page65()&&data&&allowReturn()){phase65=k;render()}},
+     clear65:()=>{if(page65()&&data){phase65=person='';render()}},
+     choose65:choose,cancel65:()=>cancel(),commit65:commit
+   }}
+ })()
  const memberActions55={
+   ...dispatch65.actions,
    members55:()=>exitTo('members55'),start64:()=>exitTo('members55'),
    code55:i=>revealCode55(i),copy64:i=>revealCode55(i,true),add64:addMember64,
    revoke64:i=>openRemoval64({op:'revokeSeat',seat:members64.seats[i].seat}),
@@ -854,7 +1024,7 @@
    const group=new Map()
    for(const t of items)group.set(t.maker,1+(group.get(t.maker)||0))
    const choices=[...group].sort(([a],[b])=>a.localeCompare(b)).map(([maker,n])=>'<option value="'+esc(maker)+'" '+(maker===maker55?'selected':'')+'>'+esc(maker)+'（'+n+'）</option>').join('')
-   return '<div class="pm55"><div><b>外部 PM　'+esc(user)+'</b><small>仅显示本公司已发布且有效的分段。代填或申请调期会记录你的账号，由负责人审核。</small></div>'+
+   return '<div class="pm55"><div><b>外部 PM　'+esc(user)+'</b><small>仅显示本公司已发布且有效的分段。代填或申请调期会记录你的账号，由负责人审核。</small></div>'+dispatchEntry65+
      '<label>制作人<select id="maker55"><option value="">全部制作人（'+group.size+'）</option>'+choices+'</select></label></div>'
  }
  function bind55(){
@@ -894,7 +1064,7 @@
  const layoutKey26='vfx.ui.memberLayout26'
  let layout26='manage',pickDay26='',pickJob26=''
  try{const saved=localStorage.getItem(layoutKey26);if(layouts26.some(([k])=>k===saved))layout26=saved}catch{}
- const routeName=k=>k==='members55'?'成员管理':k==='support54'?'工作台助手':k==='batch'?'批量填报':k==='updates'?'审核动态':pm55?'代理工作区':'我的任务'
+ const routeName=k=>k==='dispatch65'?'公司排期与分派':k==='members55'?'成员管理':k==='support54'?'工作台助手':k==='batch'?'批量填报':k==='updates'?'审核动态':pm55?'代理工作区':'我的任务'
  // Keep the navigation mounted during live list refreshes. Only changing
  // screens resets its desktop width. No menu preference leaves this tab.
  const rail=$('rail'),toggle=$('railToggle'),opener=$('menuOpen'),shade=$('railShade')
@@ -948,6 +1118,7 @@
    else{
      if(!nav.firstElementChild){
        nav.innerHTML=tab(pm55?'代理工作区':'我的任务','list','任务','M3 3v18h18 M7 6h8v2H7z M11 12h9v2h-9z M7 17h7')+
+         (pm55?tab('公司排期与分派','dispatch65','分派','M3 4h9v3H3z M7 11h14v3H7z M4 18h10v3H4z'):'')+
          tab('审核动态','updates','审核','M9 5H6a2 2 0 0 0-2 2v13a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V7a2 2 0 0 0-2-2h-3 M9 3h6v4H9z M8 14l3 3 5-6')+
          (pm55?tab('成员管理','members55','成员','M15 20v-3a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v3 M9 3a4 4 0 1 0 0 8a4 4 0 0 0 0-8 M16 8h6 M19 5v6'):'')+
          tab('工作台助手','support54','问答','M20 3H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3v4l5-4h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z M7 8h10 M7 13h6')
@@ -1132,6 +1303,7 @@
  function leaveBatch49(target='list'){
     const sy=batch49?.y??0
     batch49=null;step=0;goingBack=false;dirty=false
+    if(target==='dispatch65')return dispatch65.open().catch(e=>toast(e.message,true))
     if(target==='members55')return fetchMembers55().catch(e=>toast(e.message,true))
     if(target==='support54')return support54.open()
     if(target==='updates')updates()
@@ -1659,6 +1831,7 @@
  function show(name,body){
    if(!ticket||page==="support54"&&name!==page)support54.clear()
    if(!ticket||page==='members55'&&name!==page)clearMembers55()
+   if(!ticket||page==='dispatch65'&&name!==page)dispatch65.clear()
    const changed=page!==name
    const fromPane=page==='detail'
    page=name;toast();dirty=false
@@ -1667,7 +1840,7 @@
    if(!ticket){batch49=null;selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed&&name!=='detail'&&(!fromPane||name!==originPage))
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.28.0'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.29.0'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){
@@ -1679,12 +1852,13 @@
    if(name==='detail'||(changed&&name==='list'&&!chosen))drawVisual25()
    else stopVisual25()
  }
- function allowReturn(){return !dirty||confirm(page==='members55'?'离开将放弃尚未提交的姓名或处理原因。确定离开？':page==='support54'?'还有未发送的内容，确定放弃？':'填报内容还未提交。确定放弃修改并离开？')}
+ function allowReturn(){return !dirty||confirm(page==='dispatch65'?'放弃尚未提交的排期或分派修改？':page==='members55'?'离开将放弃尚未提交的姓名或处理原因。确定离开？':page==='support54'?'还有未发送的内容，确定放弃？':'填报内容还未提交。确定放弃修改并离开？')}
  function leaveDetail(target=originPage,now=false){
    if(!now&&close45(()=>leaveDetail(target,true))){goingBack=target;return}
    const ax=scene45?matching45(scene45).indexOf(action45):-1
    const where=scroll45
    dirty=false
+   if(target==='dispatch65'){chosen='';step=0;goingBack=false;return dispatch65.open().catch(e=>toast(e.message,true))}
    if(target==='members55'){chosen='';step=0;goingBack=false;return fetchMembers55().catch(e=>toast(e.message,true))}
    if(target==='support54'){chosen='';step=0;goingBack=false;return support54.open()}
    if(target==='updates')updates();else list()
@@ -1702,6 +1876,8 @@
    if(page!=='detail'){
      if(page==='members55'&&target!==page&&!allowReturn())return
      if(page==='support54'&&(target===page||!allowReturn()))return
+     if(page==='dispatch65'&&!allowReturn())return
+     if(target==='dispatch65')return dispatch65.open()
      if(target==='members55')return fetchMembers55()
      if(target==='support54')return support54.open()
      return load(target)
@@ -1763,6 +1939,10 @@
    }catch{throw Error(body.op==='register'?'未确认是否送达。请先用申请账号登录查询，或原样重试。':'连接中断，请检查网络。若刚提交，请先刷新当前页面核对结果。')}
    ensure(revision===epoch,'登录状态已变化，请重新登录。')
    if((res.status===401||res.status===403||obj?.error==='denied')&&ticket){reset();throw Error('登录已失效或访问已被收回，请重新登录。')}
+   if(body.op==='assign65'&&!res.ok){
+     if(res.status===409)throw Error('成员、分段或填报状态已变化，无法按原选择分派。')
+     if(res.status===400)throw Error('请重新核对分段和本公司制作成员。')
+   }
    if(body.op==='register'&&['invalid','bad_input'].includes(obj.error))throw Error(body.role==='pm'?'请核对本人中文姓名和公司全称，刷新页面后再试。':'请核对本人中文姓名和公司全称是否与 PM 登记的一致，并使用 PM 私发的最新申请码。')
    if(['addMember','revokeSeat','disableMember','confirmMember','rejectMember'].includes(body.op)&&!res.ok){
      if(obj.error==='stale')throw Error('成员或申请状态已变化。请刷新后重新核对。')
@@ -1867,7 +2047,7 @@
  }
  function chart(rows,receipt){
    const items=scoped55()
-   if(!items.length)return '<section class="panel">'+empty(pm55?'暂无本公司已发布的有效分段。':'暂无已分配的任务。请联系负责人发布，或稍后刷新。')+'</section>'
+   if(!items.length)return '<section class="panel">'+empty(pm55?'暂无本公司已发布的有效分段。':'暂无已分配的任务。请向本公司 PM 或负责人核对完整登录名和分派情况，或稍后刷新。')+'</section>'
    const valid=items.filter(plan26)
    const min=valid.length?Math.min(...valid.map(t=>di(t.start))):0,end=valid.length?Math.max(...valid.map(t=>di(t.end)))+1:0,unit=Math.max(1,Math.ceil((end-min)/8)),len=8*unit
    const ticks=valid.length?Array.from({length:8},(_,i)=>'<b>'+iso(min+unit*i).slice(5).replace('-','/')+'</b>').join(''):''
@@ -2039,6 +2219,7 @@
    if(busy||!ticket)return
    if(Date.now()>=expires){reset();toast('登录时间已到，请重新登录。',true);return}
    if(!document.hidden&&['detail','batch'].includes(page))void reconcile55()
+   if(!document.hidden&&page==='dispatch65')void dispatch65.open(true).catch(e=>toast(e.message,true))
    if(!document.hidden&&page==='members55')void fetchMembers55(true).catch(e=>toast(e.message,true))
    if(!document.hidden&&['list','updates','support54'].includes(page))support54.tick()
    if(!document.hidden&&['list','updates'].includes(page))load(page,true).catch(e=>toast(e.message,true))
