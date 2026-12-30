@@ -595,7 +595,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      return clamp(nearest.s-nearest.s%7)
    }
    function adopt66(r){
-     data={company:r.company,people:r.people,tasks:r.tasks,history:r.history,recipients69:r.recipients69,parents69:r.parents69}
+     data={company:r.company,people:r.people,tasks:r.tasks,history:r.history,recipients69:r.recipients69,parents69:r.parents69,drafts77:r.drafts77||[]}
      people=new Map(r.people.map(p=>[p.id,{...p,rows:[]}]))
      tasks=new Map()
      for(const t of r.tasks.map(t=>({...t,s:di(t.start),e:di(t.end)})).sort((a,b)=>a.s-b.s||a.e-b.e)){
@@ -604,7 +604,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      if(!people.has(person))person=''
      if(anchor===null)anchor=focusDay([...tasks.values()])
    }
-   const head=caption=>lead('基地甘特',caption,'<div class="buttons66">'+(data?'<button type="button" class="primary" id="newTask68" data-key="newTask68">新建并下达</button>':'')+btn('公司排期与分派','dispatch65')+btn('调整记录','records66')+btn('刷新','refresh66')+'</div>')
+   const head=caption=>lead('基地甘特',caption,'<div class="buttons66">'+(data?'<button type="button" class="primary" id="newTask68" data-key="newTask68">新建并下达</button>'+btn('待分派 · '+data.drafts77.length,'drafts77'):'')+btn('公司排期与分派','dispatch65')+btn('调整记录','records66')+btn('刷新','refresh66')+'</div>')
    const view=markup=>show('schedule66','<div id="schedule66">'+markup+'</div>')
    const option=(id,text,selected=false)=>'<option value="'+esc(id)+'"'+(selected?' selected':'')+'>'+esc(text)+'</option>'
    function history(){
@@ -722,7 +722,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        const result=await remote({op:'schedule66',ticket})
        if(!ok())return
        validate(result)
-       if(quiet&&JSON.stringify(data)===JSON.stringify({company:result.company,people:result.people,tasks:result.tasks,history:result.history,recipients69:result.recipients69,parents69:result.parents69}))return
+       if(quiet&&JSON.stringify(data)===JSON.stringify({company:result.company,people:result.people,tasks:result.tasks,history:result.history,recipients69:result.recipients69,parents69:result.parents69,drafts77:result.drafts77||[]}))return
        const changed=quiet&&editor
        adopt66(result);render(same)
        if(changed)toast('排期、成员或审批结果已更新，已关闭原预览。请重新核对。',true)
@@ -789,7 +789,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    }
    function close(){
      if(!editor)return
-     if(editor.creating){$('slot68').replaceChildren();editor=null;dirty=false;$('newTask68')?.focus({preventScroll:true});return}
+     if(editor.creating||editor.queue77){$('slot68').replaceChildren();editor=null;dirty=false;$('newTask68')?.focus({preventScroll:true});return}
      const key=editor.key
      $('slot66').replaceChildren();editor=null;dirty=false
      const button=$('gantt66').querySelector('[data-ref="'+key+'"]')
@@ -885,23 +885,23 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      const input=(id,name,value)=>'<label>'+name+'<input type="date" id="'+id+'" min="'+iso(0)+'" max="'+iso(LAST)+'" value="'+value+'"></label>'
      const fields='<small>'+esc(data.company)+'　·　本公司已确认账号可直接收单，旧档待核实不影响新单。已有分段请点原任务条。</small>'+
        '<label>对外任务名<input id="title68" maxlength="100" autocomplete="off" placeholder="例如　云海 · 能量环起势"></label>'+
-       '<div class="fields66"><label>制作成员<select id="maker68">'+option('','请选择收件人')+
+       '<div class="fields66"><label>制作成员（暂不分派可留空）<select id="maker68">'+option('','暂不选择')+
        options.map(p=>option(p.id,title(p)+(p.isolated?(p.pending?" · 旧档待核实":" · 独立排期"):""),p.id===person||options.length===1)).join('')+'</select></label>'+
        input('start68','开始日期',iso(today()))+input('end68','结束日期（含）',iso(today()))+'</div>'+
        '<div class="link69"><label>查找大需求（选填）<input type="search" id="search69" maxlength="100" placeholder="按对外名称查找" ></label><label>关联大需求<select id="parent69"></select></label></div><label id="nameField70" hidden>新大需求名称<input id="name70" maxlength="80" autocomplete="off" placeholder="填写可对外展示的名称，本公司可重复选用"></label><small id="hint69"></small>'+
-       '<div id="error68" role="alert"></div><div class="buttons66"><button id="preview68" type="button" data-key="preview68" class="primary">预览下达</button></div>'+
+       '<div id="error68" role="alert"></div><div class="buttons66"><button id="preview68" type="button" data-key="preview68" class="primary">预览下达</button><button type="button" data-key="saveDraft77">保存为待分派</button></div><small>待分派只进入本公司列表和内网需求看板，暂不占用负荷或通知成员。人员以分派时的选择为准。</small>'+
        '<div id="draft68" aria-live="polite"></div>'
-     box.innerHTML='<section id="create68" class="panel" tabindex="-1">'+top+(options.length?fields:
-       '<p>暂时没有可接单的制作成员。请到「成员管理」确认制作成员本人申请。</p>'+btn('管理成员','start64','','primary'))+'</section>'
+     box.innerHTML='<section id="create68" class="panel" tabindex="-1">'+top+fields+(options.length?'':
+       '<p>暂无可接单成员。可先保存为待分派，待确认成员后再分派。</p>'+btn('管理成员','start64','','primary'))+'</section>'
      const panel=$('create68')
-     if(options.length){choose();$('search69').oninput=choose}
-     if(options.length)panel.oninput=panel.onchange=()=>{
+     {choose();$('search69').oninput=choose}
+     panel.oninput=panel.onchange=()=>{
        dirty=true
        if(!editor?.creating)return
        editor.pending=null
        const add=$('parent69').value==='new70'
        $('nameField70').hidden=!add
-       if(add)$('hint69').textContent='确认下达时一并创建，仅本公司 PM 可复用，不会取得同名旧档的权限。'
+       if(add)$('hint69').textContent='保存或下达时一并创建，仅本公司 PM 可复用，不会取得同名旧档的权限。'
        else if($('parent69').value)$('hint69').textContent='新单关联所选大需求，原有排期不变。'
        else if(!$('search69').value)$('hint69').textContent='独立任务不关联大需求。可选择已有项或「＋ 新建大需求」。'
        $('draft68').replaceChildren();$('error68').textContent=''
@@ -910,23 +910,23 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      panel.focus({preventScroll:true})
      panel.scrollIntoView({block:'nearest'})
    }
-   function info68(){
+   function info68(draft77=false){
      const p=editor.recipients.get($('maker68').value),par=data.parents69?.find(x=>x.id===$('parent69').value)
      const name=$('title68').value.normalize('NFKC').trim().replace(/\s+/gu,' ')
      const s=$('start68').value,e=$('end68').value
      const bad=(id,msg)=>{const el=$(id);el.focus();$('error68').textContent=msg;return null}
      if(!name||name.length>100||!/[\p{L}\p{N}]/u.test(name)||/[<>"'&`\\\u0000-\u001f\u202a-\u202e\u2066-\u2069]/u.test(name))return bad('title68','请填写 100 字内的对外任务名，包含文字或数字，避免标记符号。')
-     if(!p?.user)return bad('maker68','请先选择已确认的收件人。')
+     if(!draft77&&!p?.user)return bad('maker68','请先选择已确认的收件人。')
      if(!date(s))return bad('start68','请选择排期范围内的开始日期。')
      if(!date(e)||s>e)return bad('end68','结束日期不能早于开始日期，也不能超过排期范围。')
      if($('parent69').value==='new70'){
        const newGroup=$('name70').value.normalize('NFKC').trim().replace(/\s+/gu,' ')
        if(!newGroup||newGroup.length>80||!/[\p{L}\p{N}]/u.test(newGroup)||/[<>"'&\x60\\\u0000-\u001f\u202a-\u202e\u2066-\u2069]/u.test(newGroup))return bad('name70','请填写 80 字内的大需求名称，避免特殊标记。')
        if(data.parents69?.some(x=>x.label.normalize('NFKC').trim().replace(/\s+/gu,' ').toLowerCase()===newGroup.toLowerCase()))return bad('name70','已有同名大需求，请在上方选择已有项，或用批次区分。')
-       return {op:'create68',target:p.id,title:name,start:s,end:e,newGroup}
+       return {op:'create68',target:p?.id,title:name,start:s,end:e,newGroup}
      }
      if($('parent69').value&&!par)return bad('parent69','请重新选择大需求。')
-     return {op:'create68',...(par?{parent:par.id,parentRev:par.rev}:{}),target:p.id,title:name,start:s,end:e}
+     return {op:'create68',...(par?{parent:par.id,parentRev:par.rev}:{}),target:p?.id,title:name,start:s,end:e}
    }
    function preview68(){
      if(!editor?.creating||!live()||!$('maker68'))return
@@ -978,6 +978,106 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
          $('error68').scrollIntoView({block:'nearest'})
        }else if(!ticket)throw e
      }finally{panel.inert=false}
+   }
+
+   async function send77(req,summary){
+     const panel=$('slot68'),session=epoch,n=++seq,stamp=JSON.stringify(req)
+     if(editor.last77!==stamp){editor.last77=stamp;editor.nonce77=uuid55()}
+     panel.inert=true
+     try{
+       const r=await remote({...req,ticket,nonce:editor.nonce77})
+       if(!live()||session!==epoch||seq!==n)return
+       validate(r)
+       ensure(r.receipt77?.op===req.op&&r.receipt77.n===(req.items?.length||1),'回执不完整，请刷新核对。')
+       if(req.items){person='';anchor=di(editor.first77)}
+       dirty=false;adopt66(r);selection.clear();maker55=kind=pickDay26=pickJob26=''
+       render()
+       $('slot68').innerHTML='<section class="panel row sent68" role="status"><div><b>'+esc(summary)+'</b><small>'+
+         (req.items?'已同步至公司排期和制作成员工作台。':'待分派不计入负荷，成员暂时看不到。')+'</small></div><div class="buttons66">'+
+         btn('待分派 · '+data.drafts77.length,'drafts77')+btn('继续新建','newTask68')+'</div></section>'
+       $('slot68').scrollIntoView({block:'nearest'})
+     }catch(e){
+       if(live()&&session===epoch&&seq===n){
+         const note=panel.querySelector('[role=alert]')
+         if(note){note.textContent=e.message+' 请刷新核对待分派和公司排期。人员、关联或节点冲突会取消整批，未收到回执时请先核对结果。';note.scrollIntoView({block:'nearest'})}
+       }else if(!ticket)throw e
+     }finally{panel.inert=false}
+   }
+   async function saveDraft77(){
+     if(!live()||!editor?.creating)return
+     const fields=info68(true)
+     if(!fields)return
+     const {target,op,...request}=fields
+     const group=request.newGroup?'新建大需求 · '+request.newGroup:data.parents69?.find(x=>x.id===request.parent)?.label||'独立任务'
+     if(!confirm(['保存为待分派？',request.title,group,time(request.start,request.end),'仅本公司 PM 队列和内网需求看板可见。分派时再指定收件人。'].join('\n')))return
+     await send77({op:'saveDraft77',...request},'已保存为待分派　'+request.title)
+   }
+   function drafts77(){
+     if(!live()||!data||!allowReturn())return
+     close()
+     const contacts=data.recipients69||[],options=option('','选择制作成员')+contacts.map(p=>option(p.id,title(p))).join('')
+     editor={queue77:true,contacts:new Map(contacts.map(x=>[x.id,x]))}
+     const rows=data.drafts77.map(d=>'<article class="draftRow77"><label><input type="checkbox" data-pick77="'+esc(d.id)+'" '+(d.blocked?'disabled':'')+'><span><b>'+esc(d.title)+'</b><small>'+esc((d.parentLabel||'独立任务')+' · '+time(d.start,d.end))+'</small></span></label>'+
+       (d.blocked?'<strong>关联已停止，请先核对大需求</strong>':'<select aria-label="'+esc(d.title)+' · 制作成员" data-maker77="'+esc(d.id)+'">'+options+'</select>')+'</article>').join('')
+     $('slot68').innerHTML='<section id="drafts77" class="panel" tabindex="-1"><div class="row"><h2>待分派 · '+data.drafts77.length+'</h2>'+btn('关闭','dismiss68','','bare')+'</div>'+
+       (rows?'<small>勾选任务后可统一指定，也可逐项选人。每批最多 20 项，确认前不占用负荷。</small>'+
+       (contacts.length?'<label class="mass77">为已选任务统一指定<select id="allMaker77">'+options+'</select></label>':'<p>本公司暂无可接单成员，请先在成员管理中确认申请。</p>')+
+       rows+'<div class="buttons66"><span id="count77">已选 0 项</span>'+btn('预览分派','preview77','','primary')+'</div><div role="alert"></div><div id="batchPreview77" aria-live="polite"></div>':
+       '<p>暂无待分派任务。新建时选择「保存为待分派」，稍后可在这里一起分派。</p>'+btn('新建任务','newTask68','','primary'))+'</section>'
+     const area=$('drafts77')
+     area.onchange=e=>{
+       if(!editor?.queue77)return
+       const x=e.target
+       if(x.id==='allMaker77'&&x.value)for(const c of area.querySelectorAll('[data-pick77]:checked'))c.closest('article').querySelector('select').value=x.value
+       if(x.hasAttribute('data-maker77')&&x.value)x.closest('article').querySelector('input').checked=true
+       if(x.id!=='allMaker77'&&$('allMaker77'))$('allMaker77').value=''
+       const count=area.querySelectorAll('[data-pick77]:checked').length
+       $('count77').textContent='已选 '+count+' 项'
+       dirty=count>0;editor.preview77=null;$('batchPreview77').replaceChildren();area.querySelector('[role=alert]').textContent=''
+     }
+     area.focus({preventScroll:true});area.scrollIntoView({block:'start'})
+   }
+   function batchInfo77(){
+     const area=$('drafts77'),alert=area.querySelector('[role=alert]')
+     const rows=[...area.querySelectorAll('[data-pick77]:checked')].map(c=>{
+       const d=data.drafts77.find(x=>x.id===c.dataset.pick77)
+       const who=editor.contacts.get(c.closest('article').querySelector('select')?.value)
+       return {d,who}
+     })
+     if(!rows.length||rows.length>20||rows.some(x=>!x.d||x.d.blocked||!x.who)){
+       alert.textContent=rows.length>20?'每批最多 20 项，请分批处理。':'请勾选任务，并为每一项选择本公司制作成员。'
+       return
+     }
+     const items=rows.map(({d,who})=>({id:d.id,rev:d.rev,target:who.id}))
+     return {rows,items}
+   }
+   function preview77(){
+     if(!live()||!editor?.queue77)return
+     const x=batchInfo77()
+     if(!x)return
+     const totals=new Map()
+     for(const {d,who} of x.rows){
+       const v=totals.get(who.id)||loads(people.get(who.id)||{rows:[]},0,LAST)
+       for(let i=di(d.start);i<=di(d.end);i++)if(weekday(i))v[i]+=1
+       totals.set(who.id,v)
+     }
+     const html=x.rows.map(({d,who})=>{
+       const hours=totals.get(who.id).slice(di(d.start),di(d.end)+1)
+       const peak=num(Math.max(...hours)),over=hours.filter(u=>u>1.000001).length
+       return '<article class="previewRow77"><b>'+esc(d.title)+' → '+esc(title(who))+'</b><small>'+esc((d.parentLabel||'独立任务')+' · '+time(d.start,d.end))+'</small><strong class="'+(over?'warn66':'ok66')+'">预计单日最高 '+peak+' 人天 · '+(over?'超载 '+over+' 个工作日':'无超载')+'</strong></article>'
+     }).join('')
+     editor.preview77=JSON.stringify(x.items);editor.first77=x.rows.map(({d})=>d.start).sort()[0]
+     const box=$('batchPreview77')
+     box.innerHTML='<h3>分派预览 · '+x.items.length+' 项</h3><small>包含当前可见排期与本批新增负荷。按工作日估算，不代表实报工时。</small>'+html+
+       '<p>确认后同时下达。如有成员、权限、节点或任务冲突，整批不会生效。</p>'+btn('确认分派 '+x.items.length+' 项','assign77','','primary')
+     box.scrollIntoView({block:'nearest'})
+   }
+   async function assign77(){
+     if(!live()||!editor?.queue77)return
+     const x=batchInfo77()
+     if(!x||editor.preview77!==JSON.stringify(x.items))return preview77()
+     if(!confirm(['确认分派 '+x.items.length+' 项？',data.company,...x.rows.map(({d,who})=>d.title+' → '+who.user+' · '+time(d.start,d.end)),'确认后立即下达给制作成员。'].join('\n')))return
+     await send77({op:'assign77',items:x.items},'已分派 '+x.items.length+' 项')
    }
 
    function outgoing67(t){
@@ -1046,7 +1146,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      }
    }
    return {open,clear,actions:{
-     newTask68,preview68,revise68,commit68,dismiss68:()=>{if(allowReturn())close()},
+     newTask68,preview68,revise68,commit68,saveDraft77,drafts77,preview77,assign77,dismiss68:()=>{if(allowReturn())close()},
      schedule66:()=>exitTo('schedule66'),refresh66:()=>exitTo('schedule66'),
      prev66:()=>shift(anchor-7),next66:()=>shift(anchor+7),now66:()=>shift(today()),
      locate66:k=>{if(live()&&tasks?.has(k))shift(tasks.get(k).s)},
@@ -2520,7 +2620,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    if(!ticket){batch49=null;selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed&&name!=='detail'&&(!fromPane||name!==originPage))
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.40.0'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.41.0'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){

@@ -1222,3 +1222,14 @@ body[data-view=support54] .heading .tools54{flex:0 0 auto}
  #dispatch65 .tools65 #scheduleEntry66{width:100%}
  #schedule66 .shift66 button{padding-inline:4px}
 }
+
+#drafts77 .mass77{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0}
+#drafts77 select{max-width:100%;min-width:0;width:min(295px,100%)}
+.draftRow77,.previewRow77{border-top:1px solid var(--line);padding:14px 0;gap:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;overflow-wrap:anywhere}
+.draftRow77 label{display:flex;flex:1 1 300px;align-items:center;gap:12px;margin:0;cursor:pointer}
+#drafts77 input[type=checkbox]{accent-color:var(--teal66);width:19px;height:19px;flex:none;margin:0}
+.draftRow77:has(input:checked){background:color-mix(in srgb,var(--teal66) 7%,transparent)}
+#drafts77 small,.previewRow77 b{display:block}
+#drafts77 [role=alert]{color:var(--bad66)}
+#drafts77,#batchPreview77{scroll-margin-top:90px}
+@media(max-width:630px){#drafts77 select{width:100%}.draftRow77,.previewRow77{gap:8px}}
