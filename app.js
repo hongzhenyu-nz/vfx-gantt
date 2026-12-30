@@ -1475,7 +1475,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
  const scheduleEntry66='<button id="scheduleEntry66" type="button" class="primary" data-key="schedule66">基地甘特</button>'
  const dispatchEntry65='<button id="dispatchEntry65" type="button" data-key="dispatch65">公司排期与分派</button>'+scheduleEntry66
  function firstSteps64(){
-   show('list',lead('代理工作区','外部 PM　'+user,btn('刷新','reload'))+
+   show('list',lead('代理工作区','外部 PM　'+user,btn('协作中心'+(load79?' · '+load79+' 待看':''),'hub79')+btn('成员月报','month79','','primary')+btn('刷新','reload'))+
     '<section class="panel welcome64"><div><small>公司协作</small><h2>关联成员，查看排期和代填工时</h2>'+
     '<p>确认申请后，到「成员管理 → 基地归属」关联本人。可外发排期会自动同步到这里，无需另发单。</p></div>'+
     '<div class="entry65"><button id="start64" type="button" data-key="start64">管理成员</button>'+dispatchEntry65+'</div>'+
@@ -2757,7 +2757,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    if(!ticket){batch49=null;selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed&&name!=='detail'&&(!fromPane||name!==originPage))
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.42.0'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.43.0'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){
@@ -2859,6 +2859,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    }catch{throw Error(body.op==='register'?'未确认是否送达。请先用申请账号登录查询，或原样重试。':'连接中断，请检查网络。若刚提交，请先刷新当前页面核对结果。')}
    ensure(revision===epoch,'登录状态已变化，请重新登录。')
    if((res.status===401||res.status===403||obj?.error==='denied')&&ticket){reset();throw Error('登录已失效或访问已被收回，请重新登录。')}
+   if(body.op==='collab79'&&!res.ok)throw Object.assign(Error(obj.error==='taken'?'已有同名任务，请从我的任务填报或更换标题。':obj.error==='limited'?'视频空间或当前上传数已达上限。':obj.error==='bad_input'||obj.error==='invalid'?'请检查所填内容及日期。':'操作未完成，记录或授权可能已变化。请刷新后核对。'),{code:obj.error})
    if(body.op==='create68'&&!res.ok){
      if(obj.error==='taken')throw Error('本公司已有同名记录，请核对派单和历史任务，避免重复下达。')
      if(res.status===409)throw Error('人员、权限或任务状态已变化，请先刷新甘特核对。')
@@ -2897,6 +2898,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    show('login','<div class="hero"><div><h1>个人排期与填报</h1><p>在甘特图上查看任务、填报进度和工时。<br>需要调期时，随填报一起提交申请。</p>'+artwork+'</div><form class="panel" id="'+(activate?'activate':'login')+'"><h2>'+(activate?'激活账号':'账号登录')+'</h2><small>'+(activate?'仅使用负责人单独发给你的邀请。请勿使用公司账号密码。':'用中文名登录，重名请带四位编号。原账号照常使用。')+'</small>'+fields+'<button class="primary" type="submit">'+(activate?'设置密码并激活':'登录')+'</button><div class="row sp">'+(activate?btn('返回登录','signin','','bare'):btn('申请注册','register55','','bare'))+'<small>'+(activate?'一人一号':'忘记密码请联系负责人')+'</small></div></form></div>')
  }
  function reset(){
+   collab79.close();clearTimeout(timer79);load79=0
    pm55=false;maker55='';retries55.clear()
    epoch++;ticket='';items=[];completed74=[];refresh74++;user='';expires=0;invite='';signin()
  }
@@ -3025,6 +3027,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    return rows
  }
  function list(receipt){
+   refresh79()
    const items=scoped55()
    lastDay49=day26()
    if(pm55&&!items.length&&!completed74.length)return firstSteps64()
@@ -3035,7 +3038,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    const metrics='<div class="summary"><span>共 <b>'+items.length+'</b> 项</span>'+(parts.length?'<div class="distribution26" aria-hidden="true">'+distribution+'</div>':'')+parts.map(s=>'<button type="button" data-status26="'+s.id+'" aria-pressed="'+(s.id===kind)+'" style="--tone:'+s.color+'">'+s.label+' '+s.n+'</button>').join('')+'<span data-hours75="active">未完任务 · '+(items.some(t=>Number.isFinite(t.report?.hours))?'已批累计 <b>'+total+'</b> 小时':'暂无已批工时')+'</span>'+batchLink49(rows)+'</div>'
    const order=items.length>1?'<select id="sort26" aria-label="任务排序">'+[['start','按开始日'],['end','交付日优先'],['action','待修改优先']].map(([id,label])=>'<option value="'+id+'" '+(sort26===id?'selected':'')+'>'+label+'</option>').join('')+'</select>':''
    const modes='<div class="layouts26" role="group" aria-label="首页排版">'+layouts26.map(([id,n])=>'<button type="button" data-layout26="'+id+'" aria-pressed="'+(layout26===id)+'">'+n+'</button>').join('')+'</div>'
-   show('list','<div class="row heading task-head"><h1>'+(pm55?'代理工作区':'我的任务')+'</h1>'+modes+order+btn('刷新','reload')+'</div>'+scopeBar55()+archive74()+'<div id="work26" data-view26="'+layout26+'">'+metrics+'<section id="days26" aria-label="'+(pm55?'团队交付节点':'我的关键需求节点')+'"></section>'+chart(rows,receipt)+'</div>')
+   show('list','<div class="row heading task-head"><h1>'+(pm55?'代理工作区':'我的任务')+'</h1>'+btn('协作中心'+(load79?' · '+load79+' 待看':''),'hub79')+(pm55?btn('成员月报','month79','', 'primary'):btn('小任务提报','small79','','primary'))+modes+order+btn('刷新','reload')+'</div>'+scopeBar55()+archive74()+'<div id="work26" data-view26="'+layout26+'">'+metrics+'<section id="days26" aria-label="'+(pm55?'团队交付节点':'我的关键需求节点')+'"></section>'+chart(rows,receipt)+'</div>')
    bind55()
    const center=dayStrip26(rows)
    center?.()
@@ -3067,7 +3070,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
  const find=id=>{const t=items.find(x=>x.job===id);ensure(t,'任务已变更，请先刷新。');return t}
  function detail(id){
    const t=find(id),d=t.last?.state==='rejected'?t.last:t.report||{},moving=d.start&&(d.start!==t.start||d.end!==t.end)
-   const head='<div class="trail">'+btn('← 返回'+routeName(originPage),'back','','bare')+'<span>任务详情</span></div>'+lead(t.title,[pm55?'制作人　'+t.maker+'　·　本次代填　'+user:'',by55(t)].filter(Boolean).join('　·　'))
+   const head='<div class="trail">'+btn('← 返回'+routeName(originPage),'back','','bare')+'<span>任务详情</span>'+(!pm55?btn('提交视频','video79',t.job,'primary'):'')+'</div>'+lead(t.title,[pm55?'制作人　'+t.maker+'　·　本次代填　'+user:'',by55(t)].filter(Boolean).join('　·　'))
    const meter=currentProgress(t)?'<i class="approved25" aria-hidden="true" style="--fill:'+currentProgress(t)+'%"></i>':''
    const desc='<div class="row plan"><div><b>计划日期　'+esc(t.start)+' 至 '+esc(t.end)+'</b><small>'+(t.report?'已批　'+info(t.report):'暂无已批准的实报')+'</small></div>'+badge(t)+meter+'</div>'
    if(t.last?.state==='pending'){show('detail',head+'<section class="panel">'+desc+details(t,true)+'<p class="notice">已提交，等待审核。</p></section>');return}
@@ -3151,7 +3154,614 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    const marker=v.querySelector('.receipt26,.sent26')||next?.closest('.panel')
    if(marker)drawVisual25(marker)
  }
- const actions={...memberActions55,register55:newAccount55,back55:id=>signin(false,id),...support54.actions,...batchActions49,list:()=>exitTo('list'),updates:()=>exitTo('updates'),back:()=>exitTo(originPage),all:()=>{kind='';list()},reload:()=>load(),detail:openTask,signin:()=>signin(),logout:()=>{if(!allowReturn())return;const token=ticket;reset();if(token)remote({op:'logout',ticket:token}).catch(()=>{})}}
+// The same server-authorized panel is used in the personal document and the manager's shadow root.
+function createCollab79({root,api,video,refresh,locate}){
+  const doc=root.ownerDocument||root, win=doc.defaultView
+  const clean=x=>String(x??'').trim()
+  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
+  const arr=x=>Array.isArray(x)?x:[]
+  const count=x=>Number.isFinite(+x)?+x:0
+  const num=x=>String(Math.round(count(x)*100)/100)
+  const pct=x=>x==null?'未报':num(x)+'%'
+  const hours=x=>x==null?'未报':num(x)+' h'
+  const span=x=>x.start&&x.end?x.start+' 至 '+x.end:'暂无排期'
+  const fmt=x=>{
+    if(!x)return ''
+    if(/^\d{4}-\d\d-\d\d( \d\d:\d\d)?$/.test(x))return x
+    return Number.isFinite(Date.parse(x))?new Date(Date.parse(x)+28800000).toISOString().slice(0,16).replace('T',' '):''
+  }
+  const today=()=>new Date(Date.now()+28800000).toISOString().slice(0,10)
+  const role=()=>home.role==='owner'?'内网负责人':home.role==='pm'?'公司 PM':home.isLead?'制作成员 · 组长':'制作成员'
+  const manager=()=>home.role==='pm'||home.role==='owner'
+  const member=()=>home.role==='member'
+  const mine=x=>member()&&!!home.self&&x.app===home.self
+  const display=x=>[x.name||x.maker,x.user&&x.user!==(x.name||x.maker)?'登录名 '+x.user:'',x.company].filter(Boolean).join(' · ')
+  const labels={pending:'待审',approved:'已通过',rejected:'已退回',revoked:'已撤权',accepted:'已排期',returned:'已退回',closed:'已关闭',awaiting:'待 PM 确认'}
+  const tabs={inbox:'待处理',lead:'组长管理',small:'小任务',video:'视频审阅',month:'成员月报'}
+  const state=(s,text)=>'<span class="c79-state" data-state79="'+esc(s)+'">'+esc(text||labels[s]||s||'未报')+'</span>'
+  const btn=(op,s,kind='',extra='')=>'<button type="button" data-act79="'+op+'" class="'+kind+'" '+extra+'>'+esc(s)+'</button>'
+  const hint=s=>'<p class="c79-hint">'+esc(s)+'</p>'
+  const note=(head,s)=>clean(s)?'<p class="c79-note"><b>'+esc(head)+'</b>'+esc(s)+'</p>':''
+  const empty=s=>'<div class="c79-empty">'+esc(s)+'</div>'
+  const tools=x=>'<div class="c79-tools">'+x+'</div>'
+  const line=(x,y)=>'<div class="c79-line">'+x+y+'</div>'
+  const heading=(title,detail='')=>'<div class="c79-head"><h3>'+esc(title)+'</h3>'+esc(detail&&' · '+detail)+'</div>'
+  const info=(name,x)=>'<div><small>'+esc(name)+'</small><strong>'+esc(x)+'</strong></div>'
+  const comment=(title,key,max=300)=>'<label>'+esc(title)+'<textarea rows="2" maxlength="'+max+'" name="'+key+'" autocomplete="off" placeholder="请勿填写敏感信息"></textarea></label>'
+  const pendingFirst=items=>items.map((x,i)=>({x,i})).sort((a,b)=>Number(b.x.state==='pending')-Number(a.x.state==='pending'))
+  let panel=null,home=null,tab='inbox',job=null,month='',summary=null,dirty=false,running=false,sequence=0
+  let fileURL='',player=null,expiry=0,checkTimer=0,focusOrigin=null
+  const nonces=new Map()
+  const q=s=>panel?.querySelector(s)
+  const el=id=>q('#'+id)
+  const nonce=cmd=>{
+    const signature=JSON.stringify(cmd)
+    if(!nonces.has(signature))nonces.set(signature,win.crypto.randomUUID())
+    return nonces.get(signature)
+  }
+  const live=token=>panel?.open&&token===sequence
+  function toast(text='',error=false){
+    const box=el('collabStatus79')
+    if(!box)return
+    box.textContent=text;box.hidden=!text;box.setAttribute('role',error?'alert':'status')
+  }
+  function finishPlay(){
+    win.clearTimeout(expiry);win.clearTimeout(checkTimer)
+    if(player){
+      player.pause();player.removeAttribute('src');player.load()
+      player.parentNode?.replaceChildren();player=null
+    }
+    if(fileURL)win.URL.revokeObjectURL(fileURL)
+    fileURL=''
+  }
+  function close(){
+    sequence++;finishPlay()
+    if(panel){const modal=panel;panel=null;if(modal.open)modal.close();modal.remove()}
+    doc.removeEventListener('visibilitychange',hideVideo)
+    home=summary=job=null;tab='inbox';month='';running=dirty=false;nonces.clear()
+    if(focusOrigin?.isConnected)focusOrigin.focus({preventScroll:true})
+    focusOrigin=null
+  }
+  function hideVideo(){if(doc.hidden&&player){finishPlay();toast('已关闭私有预览。需要时请重新播放。')}}
+  function discard(){return !dirty||win.confirm('放弃当前未提交的内容？')}
+  function dismiss(){
+    if(running){toast('正在处理，请稍候再关闭。');return}
+    if(discard())close()
+  }
+  function busy(value){
+    running=value
+    if(!panel)return
+    panel.setAttribute('aria-busy',String(value))
+    if(value){const n=sequence;queueMicrotask(()=>{if(live(n)&&running)el('collabBody79').inert=true})}
+    else el('collabBody79').inert=false
+    el('collabTabs79').inert=value
+    q('[data-act79=reload]').disabled=value
+  }
+  function validHome(x){
+    if(!x||!['pm','member','owner'].includes(x.role)||!['leads','members','small','videos'].every(k=>Array.isArray(x[k])))throw Error('协作信息不完整，请刷新核对。')
+    return x
+  }
+  function ping(){
+    try{Promise.resolve(refresh?.(home?.unread)).catch(()=>{})}catch{}
+  }
+  function changeDisplay(){
+    finishPlay()
+    dirty=false
+    if(tab==='month'&&!manager())tab='inbox'
+    el('identity79').textContent=role()
+    const elements=Object.keys(tabs).filter(x=>x!=='month'||manager())
+    el('collabTabs79').innerHTML=elements.map(x=>'<button type="button" data-tab79="'+x+'" aria-pressed="'+(tab===x)+'">'+esc(x==='lead'&&member()?'组长身份':x==='video'&&member()&&!home.isLead?'我的视频':tabs[x])+(x==='inbox'&&home.unread>0?'<b>'+count(home.unread)+'</b>':'')+'</button>').join('')
+    const body=el('collabBody79')
+    body.innerHTML=({inbox,lead,small,video:videos,month:monthly})[tab]()
+    body.scrollTop=0
+    if(tab==='month'&&summary)filterMonth()
+  }
+  function showError(err){
+    const code=String(err?.code||'')
+    const text=clean(err?.message)
+    const denied=/denied|forbidden|unauthor|expired/i.test(code)||/重新登录|权限已撤|授权已变化|登录已失效/.test(text)
+    const message=tab==='small'&&(code==='taken'||/已有同名|同名任务/.test(text))?'已有同名任务，请从「我的任务」填报或更换标题。':/[\u3400-\u9fff]/.test(text)&&text.length<220?text:'未取得可靠回执，请先刷新核对结果。'
+    if(denied){
+      finishPlay();home=summary=job=null;nonces.clear();dirty=false
+      el('collabTabs79').replaceChildren();el('collabBody79').innerHTML=empty('当前权限已变化，请重新核对账号。')
+    }
+    toast(message,true)
+  }
+  async function run(operation){
+    if(!panel||running)return
+    const token=++sequence
+    busy(true);toast()
+    try{await operation(token)}
+    catch(e){if(live(token))showError(e)}
+    finally{if(live(token))busy(false)}
+  }
+  async function load(token,next=tab,where){
+    finishPlay()
+    const data=validHome(await api({op:'home'}))
+    if(!live(token))return
+    home=data
+    if(next==='month'&&manager()){
+      const result=await api({op:'month',month})
+      if(!live(token))return
+      summary=validateMonth(result)
+    }else summary=null
+    tab=next;changeDisplay()
+    if(next==='small')await readSmall(token)
+    if(!live(token))return
+    if(where){
+      const target=q(where)
+      if(target){target.classList.add('c79-focus');target.scrollIntoView({block:'start'})}
+      else toast('这条记录已变化，请看最新列表。')
+    }
+  }
+  async function open(next='inbox',task=null){
+    if(panel){if(running||!discard())return;close()}
+    tab=Object.hasOwn(tabs,next)?next:'inbox';job=task?.job?task:null
+    month=today().slice(0,7)
+    focusOrigin=root.activeElement||doc.activeElement
+    const modal=doc.createElement('dialog')
+    modal.id='collab79';modal.setAttribute('aria-labelledby','collabTitle79')
+    modal.innerHTML='<header class="c79-bar"><div><h2 id="collabTitle79">协作中心</h2><small id="identity79"></small></div>'+
+      tools(btn('reload','刷新')+btn('close','关闭'))+'</header><div id="collabTabs79" aria-label="协作栏目"></div>'+
+      '<div id="collabStatus79" hidden role="status" aria-live="polite"></div><div id="collabBody79" tabindex="-1">'+empty('正在读取协作信息…')+'</div>'
+    modal.addEventListener('cancel',e=>{e.preventDefault();dismiss()})
+    modal.addEventListener('close',()=>{if(panel===modal)close()})
+    modal.addEventListener('keydown',e=>e.stopPropagation())
+    modal.addEventListener('click',click)
+    modal.addEventListener('submit',e=>{e.preventDefault();e.stopPropagation()})
+    modal.addEventListener('input',input)
+    modal.addEventListener('change',input)
+    panel=modal;(root.body||root).appendChild(modal)
+    modal.showModal()
+    doc.addEventListener('visibilitychange',hideVideo)
+    await run(token=>load(token))
+    if(panel===modal&&!home)el('collabBody79').innerHTML=empty('请刷新重试。')
+  }
+  async function send(token,cmd,label){
+    const response=await api({...cmd,nonce:nonce(cmd)})
+    if(!live(token))return
+    home=validHome(response);nonces.delete(JSON.stringify(cmd));changeDisplay();toast(label);ping()
+  }
+  function inbox(){
+    const sections=[]
+    const add=(key,label,rows)=>{
+      const body=rows.map(({x,i})=>'<button type="button" class="c79-link" data-go79="'+key+'" data-index79="'+i+'">'+
+        '<span><strong>'+esc(x.title||display(x))+'</strong><small>'+esc([x.title&&display(x),key==='lead'?'申请组长':span(x),key==='video'?'V'+x.version:'',fmt(x.submitted||x.at)].filter(Boolean).join(' · '))+'</small></span>'+
+        state(x.state,key==='small'?x.state!=='pending'?labels[x.state]:arr(x.conflicts).length?'排期重叠':'待 PM 确认':key==='lead'?'待审批':'待审阅')+'</button>').join('')
+      if(body)sections.push('<section class="c79-card">'+heading(label,rows.length+' 项')+body+'</section>')
+    }
+    if(manager())add('lead','组长申请',pendingFirst(home.leads).filter(({x})=>x.state==='pending'))
+    add('small','小任务提醒',pendingFirst(home.small).filter(({x})=>x.unread||x.state==='pending'&&(manager()||home.isLead&&!mine(x))))
+    add('video','待审视频',pendingFirst(home.videos).filter(({x})=>x.state==='pending'&&x.canReview&&!x.mine))
+    return hint('小任务待公司 PM 确认。视频审阅独立进行，进度、工时和最终验收仍由负责人审批。')+
+      (sections.join('')||empty('目前没有待处理的协作事项。'))+
+      (member()?tools(btn('startSmall','填报小任务','c79-primary')+btn('myVideos','查看视频记录')):'')
+  }
+  function lead(){
+    const canApply=member()&&!home.isLead&&!home.leads.some(x=>mine(x)&&['pending','approved'].includes(x.state))
+    const help=member()?'组长可查看获批组员的小任务、审阅交付视频。派单和公司管理仍由公司 PM 负责。':'请核对申请人姓名和登录名，指定同公司已确认的组员。组长不能自行扩权或终审业务。'
+    const rows=pendingFirst(home.leads).map(({x,i})=>{
+      const approved=x.state==='approved',pending=x.state==='pending',edit=manager()&&(approved||pending)
+      const users=home.members.filter(m=>m.org===x.org&&m.id!==x.app)
+      const options=users.map(m=>'<label class="c79-option"><input type="checkbox" name="scope" value="'+esc(m.id)+'" '+(arr(x.scope).includes(m.id)?'checked':'')+'><span>'+esc(m.name)+'<small>'+esc(m.user)+'</small></span></label>').join('')
+      const detail=arr(x.scope).map(id=>users.find(m=>m.id===id)).filter(Boolean).map(m=>m.name===m.user?m.name:m.name+'（'+m.user+'）')
+      return '<article class="c79-card" data-lead79="'+esc(x.id)+'">'+
+        line('<h3>'+esc(display(x))+'</h3>',state(x.state,approved?'任职中':pending?'待审批':x.state==='rejected'?'已驳回':undefined))+
+        hint([fmt(x.at),x.by?'处理人 '+x.by:''].filter(Boolean).join(' · '))+note('处理说明',x.note)+
+        (edit?'<fieldset><legend>负责组员 · '+users.length+' 人可选</legend><div class="c79-options">'+(options||hint('暂时没有其他已确认成员。'))+'</div></fieldset>'+
+          comment('处理说明（驳回或撤权时必填）','note',500)+
+          tools(btn(approved?'revoke':'reject',approved?'撤销权限':'驳回申请','c79-danger')+btn('approve',approved?'保存负责范围':'批准组长','c79-primary',users.length?'':'disabled')) :
+          (detail.length?note('负责组员',detail.join('、')):approved?hint('已授权 '+arr(x.scope).length+' 位组员。'):''))+'</article>'
+    }).join('')
+    return hint(help)+(canApply?'<section class="c79-card">'+line('<h3>申请组长身份</h3>',btn('leadApply','申请组长','c79-primary'))+hint('使用当前已确认的制作账号申请，由负责人或本公司 PM 审批。')+'</section>':'')+
+      (rows||empty(member()?'暂无申请记录。':'暂无组长申请。'))
+  }
+  function leadDecision(token,box,decision){
+    const x=home.leads.find(row=>row.id===box.dataset.lead79)
+    if(!manager()||!x||!['pending','approved'].includes(x.state))throw Error('申请状态已变化，请刷新。')
+    const field=box.querySelector('[name=note]'),message=field.value.trim()
+    const group=decision==='approve'?[...box.querySelectorAll('[name=scope]:checked')].map(el=>el.value):[]
+    if(decision==='approve'&&(!group.length||group.length>100))return invalid(box.querySelector('[name=scope]'),'请指定 1 至 100 名组员。')
+    if(decision!=='approve'&&!message)return invalid(field,'请填写驳回或撤权原因。')
+    const members=group.map(id=>home.members.find(m=>m.id===id&&m.org===x.org&&m.id!==x.app)?.user)
+    if(members.some(y=>!y))throw Error('组员信息已变化，请刷新核对。')
+    const title=decision==='approve'?x.state==='approved'?'调整组员范围':'批准组长申请':decision==='reject'?'驳回组长申请':'撤销组长权限'
+    if(!win.confirm(['确认'+title+'？',display(x),members.length?'组员 · '+members.join('、'):'',message].filter(Boolean).join('\n')))return
+    return send(token,{op:'leadDecide',id:x.id,rev:x.rev,decision,scope:group,note:message},'组长申请记录已更新。')
+  }
+  function smallForm(){
+    const date=(id,name)=>'<label>'+name+'<input required type="date" name="'+id+'" min="2026-04-13" max="'+new Date(Date.UTC(2026,3,13+1399)).toISOString().slice(0,10)+'" value="'+today()+'"></label>'
+    return '<form id="smallForm79" class="c79-card" autocomplete="off">'+heading('填报小任务')+
+      hint('仅用于尚未排期的任务。已有任务请从「我的任务」进入原任务填报，避免重复计时。')+
+      '<label>任务名<input required name="title" maxlength="100" placeholder="填写具体制作内容"></label>'+
+      '<div class="c79-pair">'+date('start','开始日')+date('end','结束日（含）')+
+      '<label>累计工时（小时）<input required type="number" name="hours" step="0.01" min="0" max="9999" inputmode="decimal" placeholder="0.00"></label>'+
+      '<label>制作进度（%）<input required type="number" name="progress" min="0" max="100" step="1" inputmode="numeric" placeholder="0–100"></label></div>'+
+      comment('制作说明（选填）','note',1200)+hint('提交后提醒组长、负责人和公司 PM 检查冲突。公司 PM 确认前不计负荷，确认后原填报进入负责人待审。')+
+      tools(btn('smallAdd','提交小任务','c79-primary'))+'</form>'
+  }
+  function conflicts(x){
+    const rows=arr(x.conflicts),over=count(x.peak)>1
+    if(!rows.length&&!over)return hint('未发现同人排期重叠。')
+    return '<div class="c79-alert">'+line('<b>'+(over?'单日负荷冲突':'同人日期重叠')+'</b>','<strong>最高 '+num(x.peak)+' 人天</strong>')+
+      rows.map((r,i)=>line('<div><b>'+esc(r.title)+'</b><small>'+esc(span(r))+' · '+num(r.load)+' 人天</small></div>',
+        (locate&&(home.role==='pm'&&r.key||home.role==='owner'&&r.req))?btn('overlap','定位甘特','','data-overlap79="'+i+'"'):'')).join('')+'</div>'
+  }
+  function small(){
+    const rows=pendingFirst(home.small).map(({x})=>{
+      const pending=x.state==='pending',active=x.state==='accepted'
+      return '<article class="c79-card" data-small79="'+esc(x.id)+'">'+line('<h3>'+esc(x.title)+'</h3>',state(x.state,(x.unread?'新 · ':'')+(pending?'待 PM 确认':labels[x.state])))+
+        hint(display(x))+'<div class="c79-metrics">'+info('任务日期',span(x))+info('累计工时',hours(x.hours))+info('进度',pct(x.progress))+'</div>'+
+        note('制作说明',x.note)+(pending?conflicts(x):'')+
+        hint([fmt(x.at),x.by?'处理人 '+x.by:'',active?'正式排期，工时和进度另行审批':''].filter(Boolean).join(' · '))+
+        note('处理说明',x.reason)+(pending&&home.role==='pm'?comment('核对说明（退回时必填）','reason',500)+
+        tools(btn('decline','退回','c79-danger')+btn('accept','确认排期','c79-primary')):'')+
+        (active&&x.job&&locate&&(mine(x)||home.role==='pm')?tools(btn('locate','打开正式任务')):'')+'</article>'
+    }).join('')
+    return (member()?smallForm():hint('请核对同一成员的日期和负荷。仅本公司 PM 可确认排期或退回，待确认任务不计正式负荷。'))+
+      heading('提报记录',home.small.length+' 项')+(rows||empty('暂无小任务提报。'))
+  }
+  function invalid(field,message){
+    if(field){field.scrollIntoView({block:'nearest'});field.focus({preventScroll:true})}
+    toast(message,true)
+  }
+  function smallAdd(token){
+    if(!member())return
+    const f=el('smallForm79')
+    if(!f.reportValidity())return
+    const value=k=>f.elements.namedItem(k).value.trim()
+    const cmd={op:'smallAdd',title:value('title'),start:value('start'),end:value('end'),hours:+value('hours'),progress:+value('progress'),note:value('note')}
+    if(!cmd.title||/[<>"'&\x60\\]/.test(cmd.title))return invalid(f.elements.namedItem('title'),'请填写有效的任务名，避免引号、尖括号等特殊字符。')
+    if(cmd.start>cmd.end)return invalid(f.elements.namedItem('end'),'结束日不能早于开始日。')
+    if(home.small.some(x=>mine(x)&&['pending','accepted'].includes(x.state)&&clean(x.title).toLowerCase()===cmd.title.toLowerCase()))return invalid(f.elements.namedItem('title'),'已有同名提报，请先核对记录。')
+    if(!win.confirm(['提交小任务？',cmd.title,span(cmd),hours(cmd.hours)+' · '+pct(cmd.progress),'公司 PM 确认后进入正式排期。'].join('\n')))return
+    return send(token,cmd,'已提交小任务，等待公司 PM 确认。')
+  }
+  function decideSmall(token,box,op,b){
+    const x=home.small.find(d=>d.id===box.dataset.small79)
+    if(!x)throw Error('请刷新后核对小任务。')
+    if(op==='locate'||op==='overlap'){
+      const target=op==='locate'?x:x.conflicts[+b.dataset.overlap79]
+      if(!target||!locate||!discard())return
+      const args=[target.job,target.key,target.req]
+      close();return locate(...args)
+    }
+    if(home.role!=='pm'||x.state!=='pending')return
+    const field=box.querySelector('[name=reason]'),reason=field.value.trim()
+    const approve=op==='accept'
+    if(!approve&&!reason)return invalid(field,'请填写退回原因。')
+    if(!win.confirm([approve?'确认加入正式排期？':'退回此小任务？',display(x),x.title,span(x),hours(x.hours)+' · '+pct(x.progress),
+      approve&&(x.peak>1||arr(x.conflicts).length)?'存在日期重叠或负荷冲突，请核对。':'',
+      approve?'原填报将提交负责人审批，无需重新填报。':reason].filter(Boolean).join('\n')))return
+    return send(token,{op:'smallDecide',decision:approve?'accept':'reject',id:x.id,rev:x.rev,reason},approve?'已确认排期，原填报送负责人待审。':'已退回小任务。')
+  }
+  function fileSize(bytes){
+    const mb=count(bytes)/(1024*1024)
+    return mb>=1?num(mb)+' MiB':Math.ceil(count(bytes)/1024)+' KiB'
+  }
+  const maxBytes=()=>video?.maxBytes||33554432
+  function fileCheck(file){
+    if(!file)return '请先选择视频文件。'
+    if(!file.size||file.size>maxBytes())return '请选择非空且不超过 '+fileSize(maxBytes())+' 的视频。'
+    if(!/\.(mp4|webm)$/i.test(file.name)||!['video/mp4','video/webm'].includes(file.type))return '仅支持 MP4 和 WebM 视频文件。'
+    if(file.type&&file.type!==(/\.mp4$/i.test(file.name)?'video/mp4':'video/webm'))return '文件扩展名与视频格式不一致。'
+    return ''
+  }
+  function videoForm(){
+    if(!job||!member())return ''
+    const newest=home.videos.find(x=>x.mine&&x.job===job.job)
+    const canUpload=!newest||newest.canUpload
+    const progress=job.last?.progress??job.report?.progress??job.progress
+    return '<section class="c79-card">'+line('<h3>'+esc(job.title)+'</h3>',btn('allVideos','全部记录'))+
+      hint('计划 '+span(job)+' · 上报进度 '+pct(progress))+
+      (canUpload?'<label>选择交付视频<input id="videoFile79" type="file" accept=".mp4,.webm,video/mp4,video/webm"></label>'+
+        '<small id="videoHint79">仅 MP4 或 WebM，单个文件不超过 '+fileSize(maxBytes())+'。请上传本人任务的交付文件。</small>'+
+        '<div id="uploadMeter79" hidden><progress max="100" value="0" aria-label="视频上传进度"></progress><strong aria-live="polite"></strong></div>'+
+        tools(btn('upload',newest?'提交新版本':'上传并提交','c79-primary','disabled')):
+        hint(newest.state==='approved'?'此任务的视频已通过审阅。':'已有待审视频，退回后可以重交。'))+'</section>'
+  }
+  function videos(){
+    const rows=pendingFirst(home.videos).filter(({x})=>!member()||!job||x.job===job.job)
+    return hint('请对照排期和上报进度审阅视频。视频通过不代表工时、进度或最终验收通过。')+
+      videoForm()+(member()&&!job?hint('上传或重交视频，请先打开「我的任务」中的任务详情。'):'')+
+      heading(job&&member()?'本任务版本':'视频交付',rows.length+' 个版本')+
+      (rows.map(({x})=>'<article class="c79-card" data-video79="'+esc(x.id)+'">'+line('<h3>'+esc(x.title)+' <span class="c79-version">V'+count(x.version)+'</span></h3>',state(x.state))+
+        hint(display(x)+' · '+fmt(x.submitted)+' · '+fileSize(x.bytes))+
+        '<div class="c79-metrics">'+info('任务日期',span(x))+info('上报进度',pct(x.progress))+info('累计工时',hours(x.hours))+info('填报状态',labels[x.reportState]||'未报')+'</div>'+
+        '<div class="c79-screen"></div>'+tools(btn('play','播放视频'))+
+        (x.reviewer?hint('审阅人 '+x.reviewer+' · '+fmt(x.decided)):'')+note('审阅反馈',x.reason)+
+        (x.canReview&&!x.mine&&x.state==='pending'?comment('审阅反馈（退回时必填）','feedback')+
+          tools(btn('return','退回重交','c79-danger')+btn('pass','通过视频','c79-primary')):'')+'</article>').join('')||empty('暂无视频记录。'))
+  }
+  async function upload(token){
+    const field=el('videoFile79'),file=field?.files?.[0],message=fileCheck(file)
+    if(!job||!member()||message)return invalid(field,message||'请从任务详情重新进入。')
+    if(!win.confirm(['提交视频审阅？',job.title,span(job),file.name+' · '+fileSize(file.size),'仅授权的协作人员可查看。'].join('\n')))return
+    const meter=el('uploadMeter79')
+    meter.hidden=false;toast('正在上传，请保留此页面。')
+    const update=raw=>{
+      if(!live(token))return
+      const value=Math.min(100,Math.max(0,Math.round(count(raw))))
+      meter.querySelector('progress').value=value
+      meter.querySelector('strong').textContent=value===100?'100% · 正在核对提交':'已上传 '+value+'%'
+    }
+    update(0)
+    try{
+      const reply=await video.upload(job,file,update)
+      if(!live(token))return
+      if(!reply?.ok)throw Error('未取得上传回执，请刷新后核对版本。')
+      field.value='';q('[data-act79=upload]').disabled=true;dirty=false;ping()
+      await load(token,'video')
+      if(live(token))toast('视频 V'+count(reply.version)+' 已上传，等待审阅。')
+    }finally{meter.hidden=true}
+  }
+  async function play(token,x,box){
+    finishPlay()
+    toast('正在核对视频权限并读取文件…')
+    const blob=await video.read(x.id)
+    if(!live(token))return
+    if(doc.hidden)throw Error('页面已隐藏，请重新播放。')
+    if(!blob?.size||blob.size>maxBytes())throw Error('未能读取完整视频，请刷新核对。')
+    const screen=box.querySelector('.c79-screen')
+    const media=doc.createElement('video')
+    media.controls=true;media.playsInline=true;media.disablePictureInPicture=true
+    media.setAttribute('controlslist','nodownload noremoteplayback')
+    media.setAttribute('aria-label',x.title+' V'+x.version)
+    fileURL=win.URL.createObjectURL(blob);player=media
+    screen.innerHTML=tools(btn('stop','关闭预览'))
+    screen.prepend(media)
+    media.onerror=()=>{
+      if(player===media){finishPlay();toast('浏览器无法播放此文件，请检查视频编码或联系制作人。',true)}
+    }
+    media.src=fileURL
+    media.play().catch(()=>{})
+    screen.scrollIntoView({block:'nearest'})
+    toast('已打开私有预览。关闭、离开或 5 分钟后释放。')
+    expiry=win.setTimeout(()=>{if(player===media){finishPlay();toast('预览已过期，请重新播放。')}},300000)
+    const verify=async()=>{
+      if(player!==media)return
+      try{
+        const status=validHome(await api({op:'home'}))
+        if(player!==media)return
+        if(!status.videos.some(v=>v.id===x.id))throw Error('权限已变更')
+        checkTimer=win.setTimeout(verify,45000)
+      }catch{
+        if(player===media){
+          finishPlay();home=summary=job=null;dirty=false
+          el('collabBody79').innerHTML=empty('视频访问状态已变化，请刷新后核对权限。')
+          toast('已关闭私有预览。',true)
+        }
+      }
+    }
+    checkTimer=win.setTimeout(verify,45000)
+  }
+  async function videoAction(token,b,op){
+    if(op==='stop'){finishPlay();return}
+    const box=b.closest('[data-video79]'),x=home.videos.find(v=>v.id===box.dataset.video79)
+    if(!x)throw Error('交付版本已变化，请刷新。')
+    if(op==='play')return play(token,x,box)
+    if(!x.canReview||x.mine||x.state!=='pending')return
+    const approve=op==='pass',field=box.querySelector('[name=feedback]'),reason=field.value.trim()
+    if(!approve&&!reason)return invalid(field,'请填写需要修改的内容。')
+    if(!win.confirm([approve?'通过此版视频？':'退回此版视频？',display(x),x.title+' · V'+x.version,span(x),reason,'本次审阅只处理视频。'].filter(Boolean).join('\n')))return
+    finishPlay()
+    const reply=await video.review(x,approve,reason)
+    if(!live(token))return
+    if(!reply?.ok)throw Error('审阅回执不完整，请刷新后核对该版本。')
+    dirty=false;ping();await load(token,'video')
+    if(live(token))toast(approve?'已通过此版视频，工时和进度仍需单独审批。':'已退回，制作成员可以提交新版本。')
+  }
+  function validateMonth(r){
+    if(typeof r?.month!=='string'||!Array.isArray(r.people)||!r.people.every(p=>Array.isArray(p.items)))throw Error('月报不完整，请重新查询。')
+    return r
+  }
+  function reportItem(x){
+    const records=arr(x.reports).map(r=>'<div class="c79-entry">'+
+      line('<b>'+esc(fmt(r.at))+'</b>',state(r.state))+
+      hint([r.by,r.start&&r.end?span(r):'',pct(r.progress),'累计 '+hours(r.hours),'本次有效增量 '+hours(r.delta)].filter(Boolean).join(' · '))+
+      note('说明',r.note)+'</div>').join('')
+    const versions=arr(x.videos).map(v=>'<div class="c79-entry">'+line('<b>V'+count(v.version)+' · '+esc(fmt(v.at))+'</b>',state(v.state))+
+      (v.by?hint(v.by):'')+note('审阅反馈',v.feedback)+'</div>').join('')
+    return '<section class="c79-item">'+line('<h4>'+esc(x.title)+'</h4>',state(x.done?'approved':x.unreported?'none':'active',x.done?'已完结':x.unreported?'当月未报':'未完结'))+
+      hint(span(x)+' · 进度 '+pct(x.progress))+
+      '<div class="c79-metrics">'+info('已批',hours(x.approvedHours))+info('待审',hours(x.pendingHours))+info('待 PM 确认',hours(x.awaitingHours))+'</div>'+
+      '<div class="c79-pair"><div><b>任务提报 · '+arr(x.reports).length+'</b>'+(records||hint('当月无提报。'))+'</div>'+
+      '<div><b>视频交付 · '+arr(x.videos).length+'</b>'+(versions||hint('当月无交付。'))+'</div></div></section>'
+  }
+  function monthly(){
+    if(!manager()||!summary)return empty('暂无月报。')
+    const rows=summary.people
+    const picker='<div class="c79-controls">'+btn('prevMonth','上月')+'<label><span>统计月份</span><input type="month" aria-label="统计月份" id="month79" required value="'+esc(summary.month)+'"></label>'+
+      btn('nextMonth','下月')+btn('month','查询月报','c79-primary')+'</div>'
+    return '<section class="c79-card">'+picker+'<div id="stats79" class="c79-metrics"></div>'+
+      hint(summary.rule||'按北京时间自然月统计。进度达到 100% 不代表已通过最终验收。')+
+      '<label class="c79-search">筛选成员<input id="monthSearch79" type="search" placeholder="姓名、登录名或公司" autocomplete="off"></label></section>'+
+      '<div id="people79">'+rows.map((person,i)=>
+        '<details class="c79-card" data-person79="'+i+'"><summary><b>'+esc(display(person))+'</b>'+
+        (person.companyEnabled===false?state('closed','公司已停用'):person.enabled===false?state('closed','成员已停用'):'')+
+        (person.items.length?'':' '+state('none','当月零记录'))+
+        '<small>任务 '+count(person.total)+' · 已完结 '+count(person.done)+' · 未报 '+count(person.unreported)+' · 视频 '+count(person.videos)+' 版</small>'+
+        '<span class="c79-numbers">已批 '+hours(person.approvedHours)+' · 待审 '+hours(person.pendingHours)+' · 待 PM 确认 '+hours(person.awaitingHours)+'</span></summary>'+
+        '<div class="c79-items">'+(person.items.map(reportItem).join('')||hint('当月没有排期、任务提报或视频交付。'))+'</div></details>').join('')+'</div>'+
+      '<div id="monthEmpty79" class="c79-empty" hidden>没有匹配的成员。</div>'
+  }
+  function filterMonth(){
+    const query=el('monthSearch79').value.trim().toLowerCase()
+    const rows=summary.people.filter((p,i)=>{
+      const show=[p.name,p.user,p.company].join(' ').toLowerCase().includes(query)
+      q('[data-person79="'+i+'"]').hidden=!show
+      return show
+    })
+    const sum=k=>rows.reduce((a,b)=>a+count(b[k]),0)
+    el('stats79').innerHTML=info('成员',rows.length+' 人')+info('任务',sum('total')+' 项')+
+      info('已批',hours(sum('approvedHours')))+info('待审',hours(sum('pendingHours')))+
+      info('待 PM 确认',hours(sum('awaitingHours')))+info('视频交付',sum('videos')+' 版')
+    el('monthEmpty79').hidden=rows.length>0
+  }
+  async function readMonth(token,offset){
+    if(!manager())return
+    const raw=el('month79').value
+    if(!/^[12]\d{3}-(0[1-9]|1[012])$/.test(raw))return invalid(el('month79'),'请选择统计月份。')
+    const [year,mo]=raw.split('-').map(Number)
+    const requested=new Date(Date.UTC(year,mo-1+offset,1)).toISOString().slice(0,7)
+    if(!/^[12]\d{3}-/.test(requested))return invalid(el('month79'),'月份超出可查询范围。')
+    const result=validateMonth(await api({op:'month',month:requested}))
+    if(live(token)){month=result.month;summary=result;changeDisplay()}
+  }
+  async function readSmall(token){
+    const ids=home.small.filter(x=>x.unread).slice(0,200).map(x=>x.id)
+    if(!ids.length)return
+    try{
+      const reply=await api({op:'seenSmall',ids})
+      if(!live(token))return
+      if(!reply?.ok)throw Error('未能确认已读。')
+      if(reply.ok){
+        const seen=new Set(ids)
+        for(const x of home.small)if(seen.has(x.id))x.unread=false
+        home.unread=Math.max(0,count(home.unread)-ids.length)
+        const badge=q('[data-tab79=inbox] b')
+        if(badge){if(home.unread)badge.textContent=home.unread;else badge.remove()}
+        ping()
+      }
+    }catch(e){
+      if(live(token))toast('已展示小任务，未确认已读状态。请稍后刷新。',true)
+    }
+  }
+  function input(e){
+    const t=e.target
+    if(t.id==='monthSearch79'){filterMonth();return}
+    if(t.id==='month79')return
+    if(t.id==='videoFile79'){
+      const file=t.files?.[0],message=fileCheck(file)
+      el('videoHint79').textContent=file?(message||file.name+' · '+fileSize(file.size)):'请先选择视频文件。'
+      q('[data-act79=upload]').disabled=!!message
+      toast(file?message:'',!!file&&!!message)
+    }
+    if(t.matches('input,textarea,select'))dirty=true
+  }
+  function click(e){
+    e.stopPropagation()
+    const b=e.target.closest?.('button')
+    if(!b||b.disabled)return
+    const op=b.dataset.act79,next=b.dataset.tab79||b.dataset.go79
+    if(op==='close'){dismiss();return}
+    if(running||(!home&&op!=='reload'))return
+    if(op==='reload'||next||['startSmall','myVideos','allVideos'].includes(op)){
+      if(!discard())return
+      const dest=next||(op==='startSmall'?'small':op==='reload'?tab:'video')
+      const x=b.dataset.go79&&({lead:home.leads,small:home.small,video:home.videos})[dest]?.[+b.dataset.index79]
+      if(dest!=='video'||op==='myVideos'||op==='allVideos'||b.dataset.go79)job=null
+      return run(token=>load(token,dest,x?'[data-'+dest+'79="'+win.CSS.escape(String(x.id))+'"]':null))
+    }
+    run(token=>{
+      if(op==='leadApply'){
+        if(member()&&win.confirm('确认使用当前已核实的制作账号申请组长？'))return send(token,{op},'已提交组长申请。')
+      }else if(['approve','reject','revoke'].includes(op))return leadDecision(token,b.closest('[data-lead79]'),op)
+      else if(op==='smallAdd')return smallAdd(token)
+      else if(['accept','decline','locate','overlap'].includes(op))return decideSmall(token,b.closest('[data-small79]'),op,b)
+      else if(op==='upload')return upload(token)
+      else if(['play','stop','pass','return'].includes(op))return videoAction(token,b,op)
+      else if(['month','prevMonth','nextMonth'].includes(op))return readMonth(token,op==='month'?0:op==='prevMonth'?-1:1)
+    })
+  }
+  return {open,close}
+}
+
+// The business API grants a short-lived, single-use ticket. Never put it in a URL.
+function createVideo79(api,endpoint){
+  const maxBytes=32*1024*1024
+  const nonce=()=>globalThis.crypto.randomUUID()
+  const errors={
+    denied:'授权已变化，请刷新工作台。',stale:'任务或视频版本已变化，请刷新核对。',invalid:'文件格式不符，请使用可正常播放的 MP4 或 WebM 视频。',
+    limited:'可用视频空间不足或有上传尚未结束，请稍后再试或联系负责人。',
+    unavailable:'私有视频服务暂不可用，请刷新核对提交结果。',job_changed:'任务信息已变化，请重新进入任务。'
+  }
+  const fail=code=>new Error(errors[code]||errors.unavailable)
+  const check=r=>{
+    if(!r||typeof r.token!=='string'||!/^[a-f0-9]{64}$/.test(r.token))throw fail('denied')
+    return r.token
+  }
+  function receipt(v){
+    if(v?.ok!==true||!v.id||!Number.isInteger(v.version))throw fail(v?.error)
+    return v
+  }
+  async function upload(task,file,onProgress){
+    const mime=file?.type?.toLowerCase()
+    if(!file||!['video/mp4','video/webm'].includes(mime)||!file.name.toLowerCase().endsWith(mime==='video/mp4'?'.mp4':'.webm'))throw fail('invalid')
+    if(!file.size||file.size>maxBytes)throw Error('请选择非空且不超过 32 MiB 的视频。')
+    const start=await api({op:'videoBegin',job:task.job,revision:task.revision,mime,bytes:file.size,nonce:nonce()})
+    if(start?.ok)return receipt(start)
+    const token=check(start)
+    return new Promise((resolve,reject)=>{
+      const xhr=new XMLHttpRequest()
+      xhr.open('POST',endpoint)
+      xhr.timeout=150000
+      xhr.withCredentials=false
+      xhr.setRequestHeader('Content-Type',mime)
+      xhr.setRequestHeader('X-Vfx-Video',token)
+      xhr.responseType='json'
+      xhr.upload.onprogress=e=>onProgress?.(Math.min(99,Math.floor(e.loaded/file.size*100)))
+      xhr.onerror=xhr.onabort=xhr.ontimeout=()=>reject(fail('unavailable'))
+      xhr.onload=()=>{
+        try{
+          if(xhr.status!==200)throw fail(xhr.response?.error)
+          const result=receipt(xhr.response)
+          onProgress?.(100)
+          resolve(result)
+        }catch(e){reject(e)}
+      }
+      xhr.send(file)
+    })
+  }
+  async function read(id){
+    const token=check(await api({op:'videoRead',id,nonce:nonce()}))
+    const r=await fetch(endpoint,{method:'POST',credentials:'omit',headers:{'X-Vfx-Video':token},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(120000)})
+    if(!r.ok)throw fail((await r.json().catch(()=>null))?.error)
+    if(!['video/mp4','video/webm'].includes(r.headers.get('content-type')?.split(';')[0]))throw fail('invalid')
+    const b=await r.blob()
+    if(!b.size||b.size>maxBytes)throw fail('invalid')
+    return b
+  }
+  async function review(video,approve,reason=''){
+    const note=reason.trim()
+    if(!approve&&!note)throw Error('退回重交前请填写修改意见。')
+    if(note.length>300)throw Error('审阅意见最多 300 字。')
+    return receipt(await api({op:'videoReview',id:video.id,version:video.version,approve,reason:note,nonce:nonce()}))
+  }
+  return {maxBytes,upload,read,review}
+}
+
+ const api79=cmd=>remote({op:'collab79',cmd,ticket})
+ let timer79,load79=0
+ function refresh79(){
+   clearTimeout(timer79)
+   const session=epoch
+   timer79=setTimeout(async()=>{
+     if(!ticket||session!==epoch||document.hidden)return
+     try{
+       const r=await api79({op:'badge'})
+       if(session!==epoch)return
+       load79=Number(r.unread)||0
+       for(const b of document.querySelectorAll('[data-key="hub79"]'))b.textContent='协作中心'+(load79?' · '+load79+' 待看':'')
+     }catch{}
+   },450)
+ }
+ const collab79=createCollab79({root:document,api:api79,video:createVideo79(api79,access55),refresh:refresh79,locate:async(job,key)=>{
+    if(!ticket||!allowReturn())return
+    if(pm55&&key){
+      await schedule66.open()
+      if(page==='schedule66'){schedule66.actions.locate66(key);schedule66.actions.edit66(key)}
+      return
+    }
+    if(!job)return toast('请按任务名和日期在基地甘特核对。')
+    await load('list')
+    if(!items.some(t=>t.job===job))return toast('请刷新核对任务是否仍可查看。')
+    openTask(job)
+ }})
+ const open79=(name,id)=>{if(!ticket)return;return collab79.open(name,id?find(id):undefined)}
+ const actions79={hub79:()=>open79('inbox'),small79:()=>open79('small'),video79:id=>open79('video',id),month79:()=>open79('month')}
+
+ const actions={...actions79,...memberActions55,register55:newAccount55,back55:id=>signin(false,id),...support54.actions,...batchActions49,list:()=>exitTo('list'),updates:()=>exitTo('updates'),back:()=>exitTo(originPage),all:()=>{kind='';list()},reload:()=>load(),detail:openTask,signin:()=>signin(),logout:()=>{if(!allowReturn())return;const token=ticket;reset();if(token)remote({op:'logout',ticket:token}).catch(()=>{})}}
  async function run(button,fn){
    if(busy)return
    busy=true;toast()

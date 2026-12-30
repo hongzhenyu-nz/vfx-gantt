@@ -891,6 +891,137 @@ body[data-view=support54] .heading .tools54{flex:0 0 auto}
 }
 
 
+/* Document and shadow host use different theme names. Keep this modal self-contained. */
+#collab79{
+ --c79-paper:var(--paper,var(--white,#fff));--c79-ink:var(--ink,var(--fg,#24262e));
+ --c79-dim:var(--muted,var(--mut,#646b76));--c79-line:var(--line,#d9dde3);
+ --c79-brand:var(--blue,var(--a,#bd2433));--c79-go:#0a7062;--c79-warn:#895016;
+ --c79-soft:color-mix(in srgb,var(--c79-paper) 95%,var(--c79-ink));
+ width:min(920px,calc(100% - 36px));height:min(840px,calc(100vh - 68px));height:min(840px,calc(100dvh - 68px));
+ max-width:none;max-height:none;inset:0;position:fixed;margin:auto;padding:0;
+ border:1px solid var(--c79-line);border-radius:18px;box-shadow:0 24px 88px rgba(16,19,28,.24);
+ background:var(--c79-paper);color:var(--c79-ink);font:14px/1.6 "Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+ font-variant-numeric:tabular-nums;text-align:left;overflow:hidden;overflow-wrap:anywhere;overscroll-behavior:contain
+}
+#collab79[open]{display:flex;flex-direction:column}
+#collab79::backdrop{background:rgba(10,15,24,.50)}
+#collab79:not([open]),#collab79 [hidden]{display:none!important}
+#collab79 *,#collab79{box-sizing:border-box}
+#collab79 *{max-width:100%;min-width:0}
+#collab79 :is(h2,h3,h4,b,strong){color:inherit;font-weight:660;line-height:1.5;margin:0;letter-spacing:normal}
+#collab79 h2{font-size:21px}
+#collab79 h3{font-size:16px}
+#collab79 h4{font-size:15px}
+#collab79 p{line-height:1.65;margin:0}
+#collab79 small,#collab79 .c79-hint{display:block;font-size:13px;line-height:1.65;color:var(--c79-dim);font-weight:400}
+#collab79 :is(button,input,select,textarea){
+ display:block;position:static;min-height:38px;height:auto;max-width:100%;border:1px solid var(--c79-line);
+ padding:8px 11px;border-radius:8px;background:var(--c79-paper);color:var(--c79-ink);font:inherit;line-height:1.5;
+ box-shadow:none;margin:0;outline-offset:2px
+}
+#collab79 button{
+ display:inline-flex;justify-content:center;align-items:center;gap:6px;font-size:14px;font-weight:580;padding:7px 14px;
+ width:auto;cursor:pointer;text-align:center;white-space:normal
+}
+#collab79 button:disabled{opacity:.48;cursor:not-allowed}
+#collab79 button:not(:disabled):hover{border-color:var(--c79-brand);color:var(--c79-brand)}
+#collab79 button.c79-primary{background:#bf2433;border-color:#bf2433;color:white}
+#collab79 button.c79-primary:not(:disabled):hover{border-color:#a11a29;background:#a11a29;color:white}
+#collab79 button.c79-danger{color:var(--c79-brand)}
+#collab79 :is(button,input,textarea,summary,video):focus-visible{outline:2px solid var(--c79-brand);outline-offset:2px}
+#collab79 :is(.c79-bar,.c79-line,.c79-tools,.c79-head,.c79-controls),#collab79 #collabTabs79{
+ display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0
+}
+#collab79 .c79-bar,#collab79 .c79-line{justify-content:space-between}
+#collab79 .c79-bar{padding:18px 24px 14px;flex:0 0 auto}
+#collab79 .c79-bar>div:first-child{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#collab79 .c79-tools{justify-content:flex-end;gap:8px}
+#collab79 #collabTabs79{border-bottom:1px solid var(--c79-line);padding:0 24px;gap:16px;flex:0 0 auto}
+#collab79 #collabTabs79 button{justify-content:center;border:0;border-radius:0;border-bottom:3px solid transparent;color:var(--c79-dim);background:none;padding:10px 6px;min-height:42px}
+#collab79 #collabTabs79 button[aria-pressed=true]{border-color:var(--c79-brand);color:var(--c79-brand)}
+#collab79 #collabTabs79 b{padding:0 6px;border-radius:10px;font-size:12px;color:white;background:#be2332}
+#collab79 #collabStatus79{padding:9px 24px;background:color-mix(in srgb,var(--c79-go) 9%,var(--c79-paper));color:var(--c79-go);font-size:13px;max-height:24vh;overflow:auto}
+#collab79 #collabStatus79[role=alert]{background:color-mix(in srgb,var(--c79-brand) 8%,var(--c79-paper));color:var(--c79-brand)}
+#collab79 #collabBody79{
+ overflow:auto;flex:1 1 auto;min-height:0;overscroll-behavior:contain;scrollbar-gutter:stable both-edges;
+ padding:18px clamp(12px,2.5vw,24px) 30px;background:var(--c79-soft);outline:none
+}
+#collab79[aria-busy=true]{cursor:progress}
+#collab79 #collabBody79>*+*,#collab79 #people79>*+*{margin-top:14px}
+#collab79 .c79-card,#collab79 .c79-empty{padding:18px 20px;background:var(--c79-paper);border:1px solid var(--c79-line);border-radius:12px;margin:0;scroll-margin:8px}
+#collab79 .c79-focus{border-color:var(--c79-brand)}
+#collab79 .c79-card>*+*,#collab79 .c79-item>*+*,#collab79 .c79-card>label+.c79-tools{margin-top:11px}
+#collab79 .c79-card>.c79-line+.c79-hint{margin-top:3px}
+#collab79 .c79-empty{padding:34px 15px;text-align:center;color:var(--c79-dim)}
+#collab79 .c79-state,#collab79 .c79-version{flex-shrink:0;padding:3px 9px;border-radius:6px;font-size:12px;font-weight:650;color:var(--c79-dim);background:var(--c79-soft)}
+#collab79 .c79-state:is([data-state79=approved],[data-state79=accepted]){color:var(--c79-go);background:color-mix(in srgb,var(--c79-go) 10%,transparent)}
+#collab79 .c79-state:is([data-state79=awaiting],[data-state79=pending]){color:var(--c79-warn);background:color-mix(in srgb,var(--c79-warn) 10%,transparent)}
+#collab79 .c79-state:is([data-state79=returned],[data-state79=rejected],[data-state79=revoked]){color:var(--c79-brand);background:color-mix(in srgb,var(--c79-brand) 8%,transparent)}
+#collab79 .c79-link{display:flex;width:100%;text-align:left;justify-content:space-between;align-items:center;gap:14px;padding:13px 4px 8px;background:transparent;border:0;border-top:1px solid var(--c79-line);border-radius:0}
+#collab79 .c79-link small{margin-top:4px}
+#collab79 label,#collab79 legend{font-size:14px;font-weight:570;color:var(--c79-ink);margin:0;display:block;min-width:0}
+#collab79 label input,#collab79 label textarea{margin:6px 0 0;width:100%;font-size:14px;font-weight:420}
+#collab79 textarea{resize:vertical;min-height:66px;max-height:240px}
+#collab79 fieldset{padding:10px 0;border:0}
+#collab79 .c79-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(205px,100%),1fr));gap:8px;max-height:240px;overflow:auto}
+#collab79 label.c79-option{display:flex;align-items:center;gap:10px;border-radius:8px;border:1px solid var(--c79-line);padding:8px 10px;cursor:pointer}
+#collab79 .c79-option:has(input:checked){background:color-mix(in srgb,var(--c79-go) 7%,transparent);border-color:var(--c79-go)}
+#collab79 input[type=checkbox]{appearance:auto;min-height:18px;width:18px;height:18px;flex:0 0 auto;accent-color:var(--c79-go);margin:0;padding:0}
+#collab79 .c79-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#collab79 .c79-note,#collab79 .c79-alert{padding:10px 12px;border-radius:8px;background:var(--c79-soft);white-space:pre-wrap}
+#collab79 .c79-note b{display:block;font-size:13px}
+#collab79 .c79-alert{background:color-mix(in srgb,var(--c79-warn) 8%,transparent);color:var(--c79-warn)}
+#collab79 .c79-alert>*+*{margin-top:9px;border-top:1px solid color-mix(in srgb,var(--c79-warn) 25%,transparent);padding-top:9px}
+#collab79 .c79-metrics{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px 24px;padding:12px 14px;border-radius:8px;background:var(--c79-soft)}
+#collab79 .c79-metrics strong{display:block;font-size:15px}
+#collab79 #stats79{justify-content:space-between}
+#collab79 #stats79 strong{font-size:19px}
+#collab79 .c79-screen:empty{display:none}
+#collab79 video{display:block;width:100%;max-height:48vh;margin:0 auto 8px;background:black;border-radius:8px;object-fit:contain}
+#collab79 #uploadMeter79 progress{width:100%;accent-color:var(--c79-go)}
+#collab79 #videoFile79::file-selector-button{cursor:pointer;margin-right:12px;border:0;background:var(--c79-soft);color:var(--c79-ink);padding:7px 10px;border-radius:6px}
+#collab79 .c79-controls label{display:flex;align-items:center;gap:10px}
+#collab79 .c79-controls input{width:auto;min-height:38px;padding:6px;margin:0}
+#collab79 .c79-search{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#collab79 .c79-search input{margin:0;flex:1 1 190px}
+#collab79 details.c79-card{padding:0}
+#collab79 summary{cursor:pointer;display:list-item;text-align:left;padding:14px 20px}
+#collab79 summary>b{font-size:16px;margin-right:8px}
+#collab79 summary::marker{color:var(--c79-brand)}
+#collab79 summary small{margin-top:4px}
+#collab79 .c79-numbers{font-weight:560;color:var(--c79-go);font-size:13px}
+#collab79 .c79-items{margin:0;padding:0 20px 8px}
+#collab79 .c79-item{padding:16px 0;border-top:1px solid var(--c79-line)}
+#collab79 .c79-entry{margin-top:8px;border:1px solid var(--c79-line);border-radius:8px;padding:10px}
+#collab79 .c79-entry .c79-note{margin-top:6px}
+html[data-night=yes] #collab79,#collab79[data-night=yes]{--c79-go:#87d7c6;--c79-warn:#f1c686;color-scheme:dark}
+@media(max-width:650px){
+ #collab79{width:100%;height:100vh;height:100dvh;max-height:100dvh;border:0;border-radius:0}
+ #collab79 .c79-bar{padding:calc(10px + env(safe-area-inset-top)) 14px 6px;gap:6px}
+ #collab79 .c79-bar>div:first-child{gap:2px;align-items:flex-start;flex-direction:column}
+ #collab79 h2{font-size:18px}
+ #collab79 button{min-height:40px;padding-inline:11px}
+ #collab79 #collabTabs79{display:grid;grid-template-columns:repeat(auto-fit,minmax(54px,1fr));padding:0 10px;gap:2px}
+ #collab79 #collabTabs79 button{padding:6px 1px;font-size:13px;line-height:1.4;gap:3px;min-height:46px;flex-wrap:wrap}
+ #collab79 #collabStatus79{padding:7px 12px}
+ #collab79 #collabBody79{scrollbar-gutter:auto;padding:12px 12px calc(20px + env(safe-area-inset-bottom))}
+ #collab79 .c79-card,#collab79 summary{padding:14px}
+ #collab79 .c79-pair{gap:10px}
+ #collab79 .c79-item .c79-pair{grid-template-columns:1fr}
+ #collab79 .c79-items{padding:0 14px}
+ #collab79 .c79-metrics{gap:10px 15px}
+ #collab79 .c79-metrics strong{font-size:14px}
+ #collab79 #stats79{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #collab79 #stats79 strong{font-size:16px}
+ #collab79 label input,#collab79 label textarea{font-size:16px;padding:7px}
+ #collab79 label input[type=date]{font-size:14px}
+ #collab79 .c79-controls{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px}
+ #collab79 .c79-controls input,#collab79 .c79-controls button{width:100%;font-size:14px}
+ #collab79 .c79-controls span{display:none}
+ #collab79 .c79-controls [data-act79=month]{grid-column:1/-1}
+}
+@media(max-width:380px){#collab79 #smallForm79 .c79-pair{grid-template-columns:1fr}}
+
 /* Registration and PM workspace retain the existing light and dark surfaces. */
 .hero.join55{grid-template-columns:minmax(0,1fr) minmax(390px,490px);gap:6%}
 #register55{padding:24px 28px}
