@@ -576,6 +576,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    const reason=t=>t.pending?'已有待审批调整，审批前仍执行原排期。':t.blocked
    const meta=t=>[type(t),t.started76?'已开工':'',t.request76?'待审含调期':t.report76?'填报待审':'',t.pending?'待审批':t.blocked?'不可调整':t.lock?'锁定':'',t.due?'交付节点 '+t.due:'未设交付节点'].filter(Boolean).join(' · ')
    function clear(){
+     guide81.stop()
      seq++;finishDrag();editor=people=tasks=data=null;anchor=null;person=''
    }
    function validate(r){
@@ -604,7 +605,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      if(!people.has(person))person=''
      if(anchor===null)anchor=focusDay([...tasks.values()])
    }
-   const head=caption=>lead('基地甘特',caption,'<div class="buttons66">'+(data?'<button type="button" class="primary" id="newTask68" data-key="newTask68">新建并下达</button>'+btn('待分派 · '+data.drafts77.length,'drafts77'):'')+btn('公司排期与分派','dispatch65')+btn('调整记录','records66')+btn('刷新','refresh66')+'</div>')
+   const head=caption=>lead('基地甘特',caption,'<div class="buttons66">'+(data?'<button type="button" class="primary" id="newTask68" data-key="newTask68">新建并下达</button>'+btn('操作引导','guide81')+btn('待分派 · '+data.drafts77.length,'drafts77'):'')+btn('公司排期与分派','dispatch65')+btn('调整记录','records66')+btn('刷新','refresh66')+'</div>')
    const view=markup=>show('schedule66','<div id="schedule66">'+markup+'</div>')
    const option=(id,text,selected=false)=>'<option value="'+esc(id)+'"'+(selected?' selected':'')+'>'+esc(text)+'</option>'
    function history(){
@@ -722,12 +723,13 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        const result=await remote({op:'schedule66',ticket})
        if(!ok())return
        validate(result)
-       if(quiet&&JSON.stringify(data)===JSON.stringify({company:result.company,people:result.people,tasks:result.tasks,history:result.history,recipients69:result.recipients69,parents69:result.parents69,drafts77:result.drafts77||[]}))return
+       if(quiet&&!editor?.stale81&&JSON.stringify(data)===JSON.stringify({company:result.company,people:result.people,tasks:result.tasks,history:result.history,recipients69:result.recipients69,parents69:result.parents69,drafts77:result.drafts77||[]}))return
+       if(quiet&&guide81.refresh(result))return
        const changed=quiet&&editor
-       adopt66(result);render(same)
+       adopt66(result);render(same);guide81.sync()
        if(changed)toast('排期、成员或审批结果已更新，已关闭原预览。请重新核对。',true)
      }catch(e){
-       if(ok())failed(e.message)
+       if(ok()&&!(quiet&&guide81.stale()))failed(e.message)
        if(!quiet||!ticket)throw e
      }
    }
@@ -911,6 +913,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      panel.scrollIntoView({block:'nearest'})
    }
    function info68(draft77=false){
+     if(editor.stale81){guide81.stale();return null}
      const p=editor.recipients.get($('maker68').value),par=data.parents69?.find(x=>x.id===$('parent69').value)
      const name=$('title68').value.normalize('NFKC').trim().replace(/\s+/gu,' ')
      const s=$('start68').value,e=$('end68').value
@@ -970,6 +973,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        render()
        $('slot68').innerHTML='<section class="panel row sent68"><div><b>已新建并下达　'+esc(t.title)+'</b><small>'+esc(plan(target,t.start,t.end))+'　·　'+esc(scope69)+'　·　已站内通知负责人</small></div>'+
         '<div class="buttons66">'+btn('查看任务','edit66',t.key)+btn('公司排期与分派','dispatch65')+'</div></section>'
+       guide81.direct(t.key)
        const node=$('gantt66').querySelector('[data-ref="'+t.key+'"]')
        if(node)node.scrollIntoView({block:'nearest',inline:'nearest'})
      }catch(e){
@@ -981,6 +985,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    }
 
    async function send77(req,summary){
+     const sending81=guide81.before(req)
      const panel=$('slot68'),session=epoch,n=++seq,stamp=JSON.stringify(req)
      if(editor.last77!==stamp){editor.last77=stamp;editor.nonce77=uuid55()}
      panel.inert=true
@@ -995,6 +1000,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        $('slot68').innerHTML='<section class="panel row sent68" role="status"><div><b>'+esc(summary)+'</b><small>'+
          (req.items?'已同步至公司排期和制作成员工作台。':'待分派不计入负荷，成员暂时看不到。')+'</small></div><div class="buttons66">'+
          btn('待分派 · '+data.drafts77.length,'drafts77')+btn('继续新建','newTask68')+'</div></section>'
+       guide81.matches(sending81,r)
        $('slot68').scrollIntoView({block:'nearest'})
      }catch(e){
        if(live()&&session===epoch&&seq===n){
@@ -1038,6 +1044,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      area.focus({preventScroll:true});area.scrollIntoView({block:'start'})
    }
    function batchInfo77(){
+     if(editor.stale81){guide81.stale();return}
      const area=$('drafts77'),alert=area.querySelector('[role=alert]')
      const rows=[...area.querySelectorAll('[data-pick77]:checked')].map(c=>{
        const d=data.drafts77.find(x=>x.id===c.dataset.pick77)
@@ -1281,7 +1288,294 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        if(session===epoch||!ticket)throw e
      }
    }
-   return {open,clear,actions:{
+   // The guide can focus or edit the open form. Business actions stay on the original buttons.
+   const guide81=(()=>{
+     let active=false,paused=false,stage='',current=0,card,marked,result=null,saved='',suggestion=null
+     const s=sel=>$('schedule66')?.querySelector(sel)
+     const key=k=>s('[data-key="'+k+'"]')
+     const button=(op,text,primary=false)=>'<button type="button" data-g81="'+op+'" class="'+(primary?'primary':'')+'">'+esc(text)+'</button>'
+     function unmark(){
+       marked?.classList.remove('mark81');marked=null
+       $('hint81')?.remove();suggestion=null
+     }
+     function stop(){
+       unmark()
+       $('content')?.classList.remove('walk81')
+       card?.remove();card=null;stage='';current=0;result=null;saved='';active=paused=false
+     }
+     function reveal(target){
+       if(!target)return
+       target.scrollIntoView({block:'nearest',inline:'nearest'})
+     }
+     function locate(k){
+       const t=tasks?.get(k)
+       if(!t)return toast('排期已变化，请在基地甘特中刷新核对。',true)
+       stop();anchor=t.s;person='';render()
+       const bar=s('.bar66[data-ref="'+k+'"]')
+       if(bar){bar.focus({preventScroll:true});bar.scrollIntoView({block:'center',inline:'center'})}
+     }
+     function matches(req,r){
+       if(!active)return
+       result=null
+       if(!req.items){
+         const same=data.drafts77.filter(d=>d.title===req.title&&d.start===req.start&&d.end===req.end)
+         saved=same.length===1?same[0].id:''
+         result={draft:true};return
+       }
+       const found=req.items.map(x=>{
+         const a=x.d
+         const rows=r.tasks.filter(t=>t.order&&t.published&&t.title===a.title&&t.start===a.start&&t.end===a.end&&
+           (t.person===x.target||people.get(t.person)?.user===x.user))
+         return rows.length===1?rows[0].key:null
+       }).filter(Boolean)
+       result={keys:found}
+     }
+     function before(req){
+       return active&&req.items?{items:req.items.map(x=>({...x,d:data.drafts77.find(d=>d.id===x.id),user:editor.contacts.get(x.target)?.user}))}:req
+     }
+     function firstFree(a,b,rows){
+       let n=0
+       for(let d=a;d<=b;d++)if(weekday(d))n++
+       if(!n||rows.some(t=>t.pending))return null
+       const used=new Uint8Array(LAST+1)
+       for(const t of rows)used.fill(1,t.s,t.e+1)
+       let start=-1,run=0
+       for(let d=a+1;d<=LAST;d++){
+         if(used[d]){start=-1;run=0;continue}
+         if(!weekday(d))continue
+         if(start<0)start=d
+         if(++run===n)return {start:iso(start),end:iso(d),n}
+       }
+       return null
+     }
+     function inspect(){
+       suggestion=null
+       const direct=editor?.creating,box=direct?$('create68'):$('list78')
+       if(!box||editor?.manage||editor?.stale81)return
+       const anchorEl=direct?$('error68'):s('#list78 .buttons66:has([data-key=preview77])')
+       if(!anchorEl)return
+       const rows=direct?[{who:editor.recipients.get($('maker68').value),start:$('start68').value,end:$('end68').value}]:
+         [...box.querySelectorAll('[data-pick77]:checked')].map(c=>({...data.drafts77.find(d=>d.id===c.dataset.pick77),who:editor.contacts.get(c.closest('article').querySelector('select')?.value)}))
+       const hints=[]
+       let conflict=false
+       if(rows.length>20)hints.push('请分批选择，每批最多 20 项。')
+       else for(const row of rows){
+         const {who,start,end}=row,prefix=direct?'':row.title+' · '
+         if(!who)continue
+         if(!date(start)||!date(end)||end<start){hints.push(prefix+'请先核对起止日期。');continue}
+         const a=di(start),b=di(end),p=people.get(who.id)
+         const complete=p&&p.user===who.user&&!who.isolated&&!who.pending
+         const others=rows.filter(x=>x!==row&&x.who?.id===who.id).map(x=>({...x,s:di(x.start),e:di(x.end),batch:true}))
+         const list=[...(p?.rows||[]),...others]
+         const hits=list.filter(t=>t.s<=b&&t.e>=a)
+         let msg=''
+         if(hits.length){
+           conflict=true
+           msg='排期重叠 · '+hits.map(t=>(t.batch?'本批 · ':'')+label(t)+'（'+time(iso(Math.max(a,t.s)),iso(Math.min(b,t.e)))+'）').join('、')
+           if(complete&&rows.length===1){
+             const gap=firstFree(a,b,list)
+             if(gap)suggestion={...gap,id:row.id,who:who.id,from:start,to:end}
+             else msg+='。无法可靠顺延，请换人或手动改期。'
+           }else if(rows.length>1)msg+='。请换人或单独编辑日期。'
+         }else if(complete)msg='当前可见排期无重叠。'
+         if(!complete)msg+=' 该成员的基地排期信息不完整，无法确认空档，请人工核对。'
+         if(msg)hints.push(prefix+msg)
+       }
+       if(!hints.length)return
+       const el=document.createElement('div')
+       el.id='hint81';el.className=conflict?'conflict81':''
+       el.innerHTML=hints.map(x=>'<div>'+esc(x)+'</div>').join('')+
+         (suggestion?'<div>保留 '+suggestion.n+' 个工作日 · '+esc(time(suggestion.start,suggestion.end))+' '+button('shift',direct?'顺延至空档':'带入编辑，预览后保存')+'</div>':'')
+       anchorEl.before(el)
+       return conflict
+     }
+     function shiftLocal(){
+       const old=suggestion
+       if(!old||!active||paused||!live()||busy||editor?.stale81)return
+       $('hint81')?.remove();inspect()
+       if(JSON.stringify(old)!==JSON.stringify(suggestion))return sync()
+       if(old.id)panel78('edit',old.id)
+       const start=$(old.id?'start78':'start68'),end=$(old.id?'end78':'end68')
+       if(!start||!end)return
+       start.value=old.start;end.value=old.end
+       start.dispatchEvent(new Event('input',{bubbles:true}))
+       sync('shift',true)
+     }
+     function sync(action='',scroll=false){
+       if(!active)return
+       if(!live()||!data||!$('schedule66'))return stop()
+       if(editor&&!editor.creating&&!editor.queue77)return stop()
+       if(!card){
+         card=document.createElement('section');card.id='guideCard';card.setAttribute('aria-label','新建并分配任务引导')
+       }
+       const area=$('schedule66')
+       if(!card.isConnected)area.before(card)
+       $('content').classList.toggle('walk81',!paused)
+       unmark()
+       if(editor?.creating||editor?.queue77)editor.guided81=true
+       if(!s('.sent68'))result=null
+       if(paused){
+         card.innerHTML='<b>引导已暂停</b><div>'+button('resume','继续',true)+button('exit','退出')+'</div>'
+         return
+       }
+       const steps=[],add=(target,title,note)=>{if(target)steps.push({target,title,note})}
+       let mode='open',index=0,extra=''
+       const err=s('#slot68 [role=alert]:not(:empty)')
+       const conflict=inspect()
+       if(editor?.stale81){
+         mode='stale'
+         add(key('refresh66'),'排期需要重新核对','已停用旧预览。刷新会重载页面，请先记下输入内容。')
+       }else if(result&&s('.sent68')){
+         mode='done'
+         if(result.draft)add(s('.sent68 [data-key=drafts77]'),'已保存为待分派','打开待分派，勾选刚保存的任务，再指定成员。')
+         else{
+           add(s('.sent68'),'已下达',result.keys.length?'点「定位甘特」查看任务在排期中的位置。':'请在甘特中按任务名和日期核对。')
+           if(result.keys.length)extra=button('locate',result.keys.length>1?'定位首项':'定位甘特',true)
+         }
+       }else if(editor?.creating&&$('title68')){
+         const has=editor.recipients.size>0
+         mode='form'
+         add($('title68'),'填写对外任务名','输入成员能识别的任务名。已有分段请直接打开原任务。')
+         add($('parent69').value==='new70'?$('name70'):$('parent69'),'关联大需求 · 选填','可搜索并选择已有大需求、新建大需求，或保留独立任务。')
+         if(has)add($('maker68'),'选择制作成员','核对本公司收件人和登录名。也可暂不选人，先存待分派。')
+         const dates=steps.length
+         add($('start68').parentElement.parentElement,conflict?'核对排期重叠':'核对起止日期',conflict?'查看下方重叠明细，可换人或改期。有空档建议时，点顺延只改本表。':'结束日计入排期。'+(has?'请核对成员和日期。':'暂无可接单成员，可先存待分派。'))
+         const ready=$('maker68').value
+         add(ready?$('preview68'):key('saveDraft77'),ready?'预览下达':'保存为待分派',ready?'预览不会发单。暂不指定成员也可保存到待分派。':'保存前需确认。分派后成员才会收到任务。')
+         if(editor.pending){
+           steps.pop();add(key('commit68'),'确认前最后核对','核对任务、成员、大需求和日期。可返回修改，只有你确认后才会下达。')
+           mode='preview';index=steps.length-1
+         }else if($('title68').value.trim()){
+           index=$('parent69').value==='new70'&&!$('name70').value.trim()?1:has&&!ready?2:dates
+         }
+       }else if(editor?.queue77&&$('drafts77')){
+         const checked=[...area.querySelectorAll('[data-pick77]:checked')]
+         mode='queue'
+         if(editor.manage){
+           mode='edit'
+           add(s('#tools78 .manage78'),'核对待分派修改','按原流程预览并确认修改。修改日期不会下达任务。')
+         }else if(!data.drafts77.length)add($('newTask68'),'暂无待分派任务','点「新建并下达」创建任务。')
+         else if(!editor.contacts.size)add($('drafts77'),'暂无可接单成员','请在成员管理中确认本公司制作成员，再回来分派。')
+         else{
+           const pick=Array.from(area.querySelectorAll('[data-pick77]:not(:disabled)')).find(x=>x.dataset.pick77===saved)
+           add((pick||s('[data-pick77]:not(:disabled)'))?.closest('article')||$('drafts77'),'勾选待分派任务','每批最多 20 项。关联已停止的任务需先编辑。')
+           const missing=checked.find(x=>!x.closest('article').querySelector('select')?.value)
+           add(missing?.closest('article').querySelector('select')||$('allMaker77'),'指定制作成员','为已选任务统一指定，或逐行选择本公司成员。')
+           if(editor.preview77){
+             add(key('assign77'),'核对分派预览','逐项核对人员、日期和负荷。更改选人会取消预览，确认后整批下达。')
+             mode='batch';index=2
+           }else{
+             add(key('preview77'),conflict?'核对排期重叠':'预览分派',conflict?'可换人或编辑任务日期，再预览本批负荷。':'请先核对日期，再点「预览分派」。')
+             index=!checked.length?0:missing?1:2
+           }
+         }
+       }else add($('newTask68'),'打开新建表单','点击「新建并下达」。已存任务可从旁边的「待分派」继续。')
+       if(!steps.length)return stop()
+       if(stage!==mode||action==='resume'||action==='start'||action==='shift'||action==='revise68'||action==='commit78')current=index
+       else if(action==='back')current--
+       else if(action==='next')current++
+       else if(action==='change'&&['form','queue'].includes(mode))current=index
+       stage=mode
+       current=Math.max(0,Math.min(steps.length-1,current))
+       const step=steps[current]
+       marked=err||step.target
+       marked.classList.add('mark81')
+       const caption=err?'请核对页面提示':step.title
+       const note=err?err.textContent:step.note
+       card.innerHTML='<div class="copy81" aria-live="polite"><b><span>'+(steps.length>1?(current+1)+' / '+steps.length:'操作引导')+'</span>'+esc(caption)+'</b><small>'+esc(note)+'</small></div><div class="tools81">'+
+         (current?button('back','上一项'):'')+(current<steps.length-1?button('next','下一项',true):extra)+button('pause','暂停')+button('exit','退出')+'</div>'
+       if(scroll){
+         card.scrollIntoView({block:'nearest'})
+         reveal(marked)
+         if(conflict&&current>=steps.length-2&&!err&&!editor?.pending&&!editor?.preview77)reveal($('hint81'))
+       }
+     }
+     // On a fresh schedule, rebuild from authorized options only. Never carry a preview
+     // or substitute another user, even if the new list contains just one recipient.
+     function refresh(r){
+       if(!editor?.guided81||editor.manage)return false
+       const previous=editor,focused=document.activeElement?.id,create=previous.creating
+       const fields=create?['title68','search69','parent69','name70','maker68','start68','end68'].map(id=>[id,$(id).value]):[]
+       const selected=create?[]:[...$('list78').querySelectorAll('[data-pick77]:checked')].map(x=>{
+         const d=data.drafts77.find(item=>item.id===x.dataset.pick77)
+         return {id:d.id,rev:d.rev,target:x.closest('article').querySelector('select').value}
+       })
+       adopt66(r);render(true)
+       if(create){
+         newTask68()
+         for(const [id,value] of fields){
+           const el=$(id)
+           el.value=value
+           if(id==='search69')el.oninput()
+         }
+         $('nameField70').hidden=$('parent69').value!=='new70'
+         if(!$('parent69').value)$('parent69').value=''
+         if(!$('maker68').value)$('maker68').value=''
+         editor.last=previous.last;editor.nonce=previous.nonce
+       }else{
+         drafts77()
+         let n=0
+         for(const x of $('list78').querySelectorAll('[data-pick77]:not(:disabled)')){
+           const d=data.drafts77.find(y=>y.id===x.dataset.pick77)
+           const old=selected.find(v=>v.id===d.id&&v.rev===d.rev)
+           if(!old)continue
+           const select=x.closest('article').querySelector('select')
+           x.checked=true;n++
+           if(editor.contacts.has(old.target))select.value=old.target
+         }
+         if($('count77'))$('count77').textContent='已选 '+n+' 项'
+       }
+       editor.last77=previous.last77;editor.nonce77=previous.nonce77
+       editor.guided81=true;dirty=true
+       if(focused&&$('slot68').contains($(focused)))$(focused)?.focus({preventScroll:true})
+       const alert=s('#slot68 [role=alert]')
+       if(alert)alert.textContent='排期或可选项已更新。原预览已失效，请核对人员、关联和日期后重新预览。'
+       sync('start',true)
+       return true
+     }
+     function stale(){
+       if(!editor?.guided81)return false
+       editor.stale81=true
+       editor.pending=editor.preview77=null
+       $('draft68')?.replaceChildren();$('batchPreview77')?.replaceChildren()
+       if($('preview68'))$('preview68').hidden=false
+       const alert=s('#slot68 [role=alert]')
+       if(alert)alert.textContent='排期或成员信息有变化，或读取失败。请记下输入内容并刷新甘特后重新核对。'
+       sync()
+       return true
+     }
+     async function start(){
+       if(!ticket||!pm55)return
+       if(live()&&editor&&!editor.creating&&!editor.queue77)return toast('请先完成或取消当前调期，再开启引导。')
+       if(!live()){
+         if(!allowReturn())return
+         await open()
+       }
+       if(!live()||!data)return
+       active=true;paused=false;sync('start',true)
+     }
+     document.addEventListener('click',e=>{
+       if(!active||!live()||busy)return
+       const b=e.target.closest?.('[data-g81]')
+       if(!b||(!card.contains(b)&&!$('hint81')?.contains(b)))return
+       const action=b.dataset.g81
+       if(action==='exit')return stop()
+       if(action==='locate'&&result?.keys?.length)return locate(result.keys[0])
+       if(action==='shift')return shiftLocal()
+       if(action==='pause'||action==='resume')paused=action==='pause'
+       sync(action,true)
+     })
+     function input(e){
+       if(!active||!live()||paused||busy||!$('schedule66')?.contains(e.target))return
+       if(['text','search','textarea'].includes(e.target.type))return
+       sync(e.type,false)
+     }
+     document.addEventListener('input',input)
+     document.addEventListener('change',input)
+     return {start,sync,stale,stop,before,refresh,matches,direct:k=>{if(active)result={keys:[k]}}}
+   })()
+
+   return {open,clear,sync81:guide81.sync,actions:{guide81:guide81.start,
      void78,cancel78,preview78,commit78,bulk78:()=>panel78('bulk'),editDraft78:k=>panel78('edit',k),copyDraft78:k=>panel78('copy',k),deleteDraft78:k=>panel78('delete',k),
      newTask68,preview68,revise68,commit68,saveDraft77,drafts77,preview77,assign77,dismiss68:()=>{if(allowReturn())close()},
      schedule66:()=>exitTo('schedule66'),refresh66:()=>exitTo('schedule66'),
@@ -2576,6 +2870,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      selection.clear()
      show('support54',lead('工作台助手','查操作指南，或单独联系负责人。这里的消息不会变更排期或审核结果。',
        '<div class="tools54"><button type="button" data-key="jump54" id="jump54">查看记录</button>'+btn('刷新','refresh54')+btn('新提问','new54')+'</div>')+
+       (pm55?'<section id="launch81"><div><b>操作引导</b><small>在基地甘特边做边学，支持先存待分派。下达前由你确认。</small></div><button type="button" data-key="guide81" class="primary">新建并分配任务</button></section>':'')+
        '<div id="support54"><aside class="panel past54"><div class="row"><h2 tabindex="-1" id="past54">我的对话</h2><small id="count54"></small></div><div id="history54"></div></aside>'+
        '<section class="panel chat54"><div id="changed54" role="status" hidden>对话有更新，请刷新后核对。</div><div id="main54"></div><div role="status" id="status54"></div></section></div>')
      draw();void tick()
@@ -2757,7 +3052,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    if(!ticket){batch49=null;selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed&&name!=='detail'&&(!fromPane||name!==originPage))
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.43.1'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.44.0'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){
@@ -3778,7 +4073,7 @@ function createVideo79(api,endpoint){
    const old=button?.textContent
    if(button&&button.id!=='brand'){button.disabled=true;if(button.type==='submit'||button.dataset.key==='reload')button.textContent=button.form?.id==='report'?'提交中…':'处理中…'}
    try{await fn()}catch(e){toast(e.message,true)}
-   finally{busy=false;if(button&&button.id!=='brand'){button.disabled=false;if(button.type==='submit'||button.dataset.key==='reload')button.textContent=old}}
+   finally{busy=false;if(page==='schedule66')schedule66.sync81(button?.dataset.key,true);if(button&&button.id!=='brand'){button.disabled=false;if(button.type==='submit'||button.dataset.key==='reload')button.textContent=old}}
  }
  document.addEventListener('click',e=>{const b=e.target.closest('[data-key]');if(b&&!b.disabled)run(b,()=>actions[b.dataset.key](b.dataset.ref))})
  document.addEventListener('submit',e=>{e.preventDefault();run(e.submitter,()=>submit(e.target))})

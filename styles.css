@@ -1022,6 +1022,31 @@ html[data-night=yes] #collab79,#collab79[data-night=yes]{--c79-go:#87d7c6;--c79-
 }
 @media(max-width:380px){#collab79 #smallForm79 .c79-pair{grid-template-columns:1fr}}
 
+#launch81,#guideCard{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 18px;background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:12px;padding:14px 18px;margin:0 0 14px;overflow-wrap:anywhere}
+#launch81 b,#guideCard b{display:flex;align-items:center;gap:10px;font-size:15px}
+#launch81 small,#guideCard small{display:block;color:var(--muted);font-size:13px;margin-top:4px;line-height:1.55}
+#guideCard b span{color:var(--blue);background:var(--tint);padding:2px 8px;border-radius:5px;white-space:nowrap;font-size:12px}
+#guideCard>div:last-child{display:flex;gap:6px;flex-wrap:wrap}
+#guideCard .copy81,#launch81 div{flex:1 1 290px}
+#content.walk81{height:calc(100dvh - 104px);min-height:300px;display:flex;flex-direction:column}
+.walk81 #schedule66{flex:1;overflow:auto;scroll-padding-block:12px;padding:5px 6px;min-height:140px;scrollbar-gutter:stable}
+.walk81 #guideCard{flex:none;max-height:37%;overflow:auto;margin-bottom:8px;scroll-margin-top:72px}
+.walk81 [data-key=guide81]{display:none}
+#schedule66 .mark81{outline:2px solid var(--blue);outline-offset:3px;border-radius:6px;box-shadow:0 0 0 5px var(--tint)}
+#hint81{padding:10px 12px;margin-block:12px;background:var(--tint);color:var(--blue);font-size:13px;line-height:1.65;border-radius:8px;overflow-wrap:anywhere}
+#hint81.conflict81{background:color-mix(in srgb,var(--amber66) 9%,var(--paper));color:var(--amber66)}
+#hint81 div+div{margin-top:6px}
+#hint81 button{margin:3px 0}
+@container sheet (max-width:660px){
+ #guideCard,#launch81{padding:10px 12px;gap:8px}
+ #guideCard b{font-size:14px}
+ #guideCard small{font-size:12px}
+ #guideCard button{padding:5px 8px;min-height:35px}
+ #launch81 button{width:100%}
+ .walk81 #schedule66{scrollbar-gutter:auto}
+}
+@media(max-height:530px){#content.walk81{height:auto} .walk81 #schedule66{overflow:visible}}
+
 /* Registration and PM workspace retain the existing light and dark surfaces. */
 .hero.join55{grid-template-columns:minmax(0,1fr) minmax(390px,490px);gap:6%}
 #register55{padding:24px 28px}
