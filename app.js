@@ -2757,7 +2757,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    if(!ticket){batch49=null;selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed&&name!=='detail'&&(!fromPane||name!==originPage))
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.43.0'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.43.1'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){
@@ -3339,7 +3339,7 @@ function createCollab79({root,api,video,refresh,locate}){
   }
   function lead(){
     const canApply=member()&&!home.isLead&&!home.leads.some(x=>mine(x)&&['pending','approved'].includes(x.state))
-    const help=member()?'组长可查看获批组员的小任务、审阅交付视频。派单和公司管理仍由公司 PM 负责。':'请核对申请人姓名和登录名，指定同公司已确认的组员。组长不能自行扩权或终审业务。'
+    const help=member()?'组长可查看获批组员的小任务、审阅交付视频。派单和公司管理仍由公司 PM 负责。':'请核对申请人姓名和登录名，可先批准空组，稍后再添加同公司已确认成员。同一成员可由多位组长负责。组长不能自行扩权或终审业务。'
     const rows=pendingFirst(home.leads).map(({x,i})=>{
       const approved=x.state==='approved',pending=x.state==='pending',edit=manager()&&(approved||pending)
       const users=home.members.filter(m=>m.org===x.org&&m.id!==x.app)
@@ -3348,10 +3348,13 @@ function createCollab79({root,api,video,refresh,locate}){
       return '<article class="c79-card" data-lead79="'+esc(x.id)+'">'+
         line('<h3>'+esc(display(x))+'</h3>',state(x.state,approved?'任职中':pending?'待审批':x.state==='rejected'?'已驳回':undefined))+
         hint([fmt(x.at),x.by?'处理人 '+x.by:''].filter(Boolean).join(' · '))+note('处理说明',x.note)+
+        (approved&&!arr(x.scope).length?hint('已批准，暂无组员。'+(edit?'稍后勾选组员并保存负责范围。':'目前仅可查看本人的任务和视频。')):'')+
         (edit?'<fieldset><legend>负责组员 · '+users.length+' 人可选</legend><div class="c79-options">'+(options||hint('暂时没有其他已确认成员。'))+'</div></fieldset>'+
           comment('处理说明（驳回或撤权时必填）','note',500)+
-          tools(btn(approved?'revoke':'reject',approved?'撤销权限':'驳回申请','c79-danger')+btn('approve',approved?'保存负责范围':'批准组长','c79-primary',users.length?'':'disabled')) :
-          (detail.length?note('负责组员',detail.join('、')):approved?hint('已授权 '+arr(x.scope).length+' 位组员。'):''))+'</article>'
+          tools(btn(approved?'revoke':'reject',approved?'撤销权限':'驳回申请','c79-danger')+
+          (pending?btn('empty80','先批准空组',users.length?'':'c79-primary'):'')+
+          (users.length?btn('approve',approved?'保存负责范围':'批准组长','c79-primary'):'')) :
+          (detail.length?note('负责组员',detail.join('、')):approved&&arr(x.scope).length?hint('已授权 '+arr(x.scope).length+' 位组员。'):''))+'</article>'
     }).join('')
     return hint(help)+(canApply?'<section class="c79-card">'+line('<h3>申请组长身份</h3>',btn('leadApply','申请组长','c79-primary'))+hint('使用当前已确认的制作账号申请，由负责人或本公司 PM 审批。')+'</section>':'')+
       (rows||empty(member()?'暂无申请记录。':'暂无组长申请。'))
@@ -3360,14 +3363,17 @@ function createCollab79({root,api,video,refresh,locate}){
     const x=home.leads.find(row=>row.id===box.dataset.lead79)
     if(!manager()||!x||!['pending','approved'].includes(x.state))throw Error('申请状态已变化，请刷新。')
     const field=box.querySelector('[name=note]'),message=field.value.trim()
+    const empty=decision==='empty80'
+    if(empty)decision='approve'
     const group=decision==='approve'?[...box.querySelectorAll('[name=scope]:checked')].map(el=>el.value):[]
-    if(decision==='approve'&&(!group.length||group.length>100))return invalid(box.querySelector('[name=scope]'),'请指定 1 至 100 名组员。')
+    if(empty&&(x.state!=='pending'||group.length))throw Error('已勾选组员，请使用「批准组长」。')
+    if(!empty&&decision==='approve'&&(!group.length||group.length>100))return invalid(box.querySelector('[name=scope]')||field,!group.length&&x.state==='pending'?'请选择组员，或点「先批准空组」。':'请指定 1 至 100 名组员。')
     if(decision!=='approve'&&!message)return invalid(field,'请填写驳回或撤权原因。')
     const members=group.map(id=>home.members.find(m=>m.id===id&&m.org===x.org&&m.id!==x.app)?.user)
     if(members.some(y=>!y))throw Error('组员信息已变化，请刷新核对。')
-    const title=decision==='approve'?x.state==='approved'?'调整组员范围':'批准组长申请':decision==='reject'?'驳回组长申请':'撤销组长权限'
-    if(!win.confirm(['确认'+title+'？',display(x),members.length?'组员 · '+members.join('、'):'',message].filter(Boolean).join('\n')))return
-    return send(token,{op:'leadDecide',id:x.id,rev:x.rev,decision,scope:group,note:message},'组长申请记录已更新。')
+    const title=empty?'先批准空组':decision==='approve'?x.state==='approved'?'调整组员范围':'批准组长申请':decision==='reject'?'驳回组长申请':'撤销组长权限'
+    if(!win.confirm(['确认'+title+'？',display(x),empty?'暂不授予任何组员的数据权限。稍后可添加组员。':members.length?'组员 · '+members.join('、'):'',message].filter(Boolean).join('\n')))return
+    return send(token,{op:'leadDecide',id:x.id,rev:x.rev,decision,scope:group,note:message,...(empty?{emptyGroup:true}:{})},empty?'已批准空组，可稍后添加组员。':'组长申请记录已更新。')
   }
   function smallForm(){
     const date=(id,name)=>'<label>'+name+'<input required type="date" name="'+id+'" min="2026-04-13" max="'+new Date(Date.UTC(2026,3,13+1399)).toISOString().slice(0,10)+'" value="'+today()+'"></label>'
@@ -3629,6 +3635,10 @@ function createCollab79({root,api,video,refresh,locate}){
   }
   function input(e){
     const t=e.target
+    if(t.name==='scope'){
+      const card=t.closest('[data-lead79]'),empty=card?.querySelector('[data-act79=empty80]')
+      if(empty)empty.disabled=!!card.querySelector('[name=scope]:checked')
+    }
     if(t.id==='monthSearch79'){filterMonth();return}
     if(t.id==='month79')return
     if(t.id==='videoFile79'){
@@ -3656,7 +3666,7 @@ function createCollab79({root,api,video,refresh,locate}){
     run(token=>{
       if(op==='leadApply'){
         if(member()&&win.confirm('确认使用当前已核实的制作账号申请组长？'))return send(token,{op},'已提交组长申请。')
-      }else if(['approve','reject','revoke'].includes(op))return leadDecision(token,b.closest('[data-lead79]'),op)
+      }else if(['approve','empty80','reject','revoke'].includes(op))return leadDecision(token,b.closest('[data-lead79]'),op)
       else if(op==='smallAdd')return smallAdd(token)
       else if(['accept','decline','locate','overlap'].includes(op))return decideSmall(token,b.closest('[data-small79]'),op,b)
       else if(op==='upload')return upload(token)
