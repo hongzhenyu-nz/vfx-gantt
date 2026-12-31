@@ -1047,6 +1047,51 @@ html[data-night=yes] #collab79,#collab79[data-night=yes]{--c79-go:#87d7c6;--c79-
 }
 @media(max-height:530px){#content.walk81{height:auto} .walk81 #schedule66{overflow:visible}}
 
+/* Scoped to the opt-in guide; the original forms and their controls stay in place. */
+.presets82,.walk82{--ac82:var(--blue,var(--a,#b62033));--ink82:var(--ink,var(--fg,#252731));--bg82:var(--paper,var(--white,#fff));--mut82:var(--muted,var(--mut,#60646c));color:var(--ink82);background:var(--bg82);border:1px solid var(--line,#d6dbe4);border-radius:14px;box-sizing:border-box;min-width:0;max-width:100%;line-height:1.5;text-align:left;font-size:14px;overflow-wrap:anywhere;margin:0 0 14px;padding:14px 16px}
+.presets82 .header82,.item82,.walk82,.tools82,.cta82{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.presets82 .header82{margin:0 0 10px}
+.header82 b{font-size:16px}
+.presets82 .header82 span,.presets82 small{color:var(--mut82);font-size:13px}
+.presets82 small,.walk82 span{display:block;margin-top:2px}
+.presets82 .header82 button{margin-left:auto}
+.presets82 .grid82{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr));gap:10px}
+.presets82 .item82{justify-content:space-between;border:1px solid color-mix(in srgb,var(--ac82) 23%,var(--bg82));background:color-mix(in srgb,var(--ac82) 4%,var(--bg82));border-radius:10px;padding:12px}
+.presets82 details .item82{background:none;border-color:var(--line,#d6dbe4)}
+.presets82 details{margin:10px 0 0;padding:0;border:0}
+.presets82 summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ac82);width:fit-content;padding:4px 0}
+.presets82 details[open] summary{margin-bottom:7px}
+.presets82 button,.walk82 button,#collab79 .walk82 button{cursor:pointer;min-height:34px;border-radius:8px;padding:5px 10px;font-size:13px;font-weight:600;border:1px solid var(--line,#d6dbe4);background:var(--bg82);color:var(--ink82);white-space:normal;line-height:1.5;width:auto}
+.presets82>.grid82 .cta82 button:last-child,.walk82 button:is([data-nav82=next],[data-nav82=resume]),#collab79 .walk82 button:is([data-nav82=next],[data-nav82=resume]){background:var(--ac82);color:white;border-color:transparent}
+.presets82 button:hover,.walk82 button:hover{filter:brightness(.94);border-color:var(--ac82)}
+.walk82{position:sticky;top:0;z-index:9;border-inline-start:4px solid var(--ac82);box-shadow:0 4px 14px #131f3512;gap:8px 16px;justify-content:space-between;padding:11px 14px;flex-shrink:0}
+#content>.walk82{top:70px}
+#memberPane45 #content>.walk82{top:0}
+.walk82 .copy82{flex:1 1 300px;min-width:0}
+.walk82 .copy82 span{font-size:13px}
+.walk82 .tools82{gap:6px}
+#collab79>.walk82{position:static;z-index:auto;border-radius:0;margin:0}
+.mark82{outline:3px solid #148479!important;outline-offset:2px!important;scroll-margin-block:130px 24px}
+@media(max-width:700px){
+ .presets82,.walk82{padding:10px;gap:6px}
+ .presets82 .item82{padding:10px}
+ .walk82 .tools82{gap:5px}
+ .walk82 button,#collab79 .walk82 button{padding:5px 9px}
+ #content>.walk82{top:55px}
+}
+@media(max-height:580px){
+ .walk82,#content>.walk82{position:static}
+ #collab79>.walk82{max-height:29vh;overflow:auto}
+}
+
+.presets82 #launch81{display:contents}
+.presets82>.grid82 #launch81 button{background:var(--ac82);color:#fff}
+.wrap>.walk82{position:relative;top:auto;margin:4px 8px;flex-shrink:0}
+
+.studio-collab :is(.presets82,.walk82){--ac82:var(--a,#bd2433)}
+#content>.walk82{top:58px}
+@media(max-height:580px){#content>.walk82{top:auto}}
+
 /* Registration and PM workspace retain the existing light and dark surfaces. */
 .hero.join55{grid-template-columns:minmax(0,1fr) minmax(390px,490px);gap:6%}
 #register55{padding:24px 28px}

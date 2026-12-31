@@ -725,6 +725,22 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        validate(result)
        if(quiet&&!editor?.stale81&&JSON.stringify(data)===JSON.stringify({company:result.company,people:result.people,tasks:result.tasks,history:result.history,recipients69:result.recipients69,parents69:result.parents69,drafts77:result.drafts77||[]}))return
        if(quiet&&guide81.refresh(result))return
+       // Preserve an in-progress adjustment on unrelated updates only. Never
+       // transplant a draft onto a changed revision or an unavailable recipient.
+       if(quiet&&tourPersonal82.active==='move'&&dirty&&editor?.key&&$('target66')){
+         const t=result.tasks.find(x=>x.key===editor.key&&x.rev===editor.rev)
+         const next={target:$('target66').value,start:$('start66').value,end:$('end66').value}
+         if(t&&!reason(t)&&result.people.some(p=>p.id===next.target&&(!t.published||p.user||p.id===t.person))){
+           const why=$('reason66').value,ext=$('title67')?.value,field=document.activeElement?.id
+           adopt66(result);render(true);edit(t.key,next)
+           $('reason66').value=why
+           if(ext&&$('title67'))$('title67').value=ext
+           preview()
+           if(field&&$('editor66').contains($(field)))$(field).focus({preventScroll:true})
+           toast('排期已刷新，保留了当前输入，请重新核对调整影响。')
+           return
+         }
+       }
        const changed=quiet&&editor
        adopt66(result);render(same);guide81.sync()
        if(changed)toast('排期、成员或审批结果已更新，已关闭原预览。请重新核对。',true)
@@ -1192,6 +1208,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        if(!live()||session!==epoch||seq!==n)return
        validate(r)
        ensure(r.receipt77?.op===req.op&&r.receipt77.n===(req.items?.length||1),'回执不完整。')
+       if(req.action==='bulk'||req.op==='void78')tourPersonal82.stop()
        dirty=false;editor=null;adopt66(r);render()
        if(carry){
          drafts77()
@@ -1275,6 +1292,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        validate(result)
        const state=result.result?.status
        ensure(['pending','applied'].includes(state),'未能确认调整结果，请刷新后查看调整记录。')
+       tourPersonal82.stop()
        adopt66(result)
        if(state==='applied'){
          anchor=di(p.start)
@@ -1575,7 +1593,10 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      return {start,sync,stale,stop,before,refresh,matches,direct:k=>{if(active)result={keys:[k]}}}
    })()
 
-   return {open,clear,sync81:guide81.sync,actions:{guide81:guide81.start,
+   return {open,clear,sync81:guide81.sync,
+    batch82:()=>{drafts77();if(editor?.queue77)editor.guided81=true},
+    find82:remove=>tasks&&[...tasks.values()].find(t=>remove?t.void78:!reason(t))?.key,
+    actions:{guide81:async()=>{tourPersonal82.stop();await guide81.start()},
      void78,cancel78,preview78,commit78,bulk78:()=>panel78('bulk'),editDraft78:k=>panel78('edit',k),copyDraft78:k=>panel78('copy',k),deleteDraft78:k=>panel78('delete',k),
      newTask68,preview68,revise68,commit68,saveDraft77,drafts77,preview77,assign77,dismiss68:()=>{if(allowReturn())close()},
      schedule66:()=>exitTo('schedule66'),refresh66:()=>exitTo('schedule66'),
@@ -1695,6 +1716,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        if(n!==revision55||session!==epoch||box!==active())return
        attempts64.delete(key);dirty=false;draw(r)
        const ok=r.accounts.some(x=>x.app===a.app&&x.state==='active'&&!x.temporary)
+       if(ok)tourPersonal82.stop()
        toast(ok?'已关联 · '+a.user+' 的有效排期可在基地甘特查看。':'请刷新核对最新归属。',!ok)
      }finally{box.inert=false}
    }
@@ -1739,6 +1761,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
        if(bind){
          proofs.delete(el);dirty=false;draw(r)
          const done=r.accounts.some(x=>x.app===a.app&&x.state==='active'&&!x.temporary)
+         if(done)tourPersonal82.stop()
          toast(done?'已关联 · '+a.user+' 的有效排期可在基地甘特查看。':'请刷新核对最新归属。',!done)
        }else if(!r.matched){
          el.querySelector('.result71').textContent=r.limited?'核对次数已达上限，请 30 分钟后再试。':'未能唯一核实。请检查原始记录。资料不足或有冲突时请联系负责人，原状态保留。'
@@ -2792,7 +2815,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      if(button){button.title=label;button.setAttribute('aria-label',label)}
    }
    function clear(){
-     session++;request++;thread=preview=retry=rows=null
+     leave82();session++;request++;thread=preview=retry=rows=null
      if(!ticket)badge(0)
    }
    async function call(data){
@@ -2846,6 +2869,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      if(el){el.textContent=text;el.classList.toggle('warn',bad)}
    }
    async function tick(){
+     if(page==='support54')void recommend82()
      const stamp=++request
      try{
        const full=page==='support54'
@@ -2870,7 +2894,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      selection.clear()
      show('support54',lead('工作台助手','查操作指南，或单独联系负责人。这里的消息不会变更排期或审核结果。',
        '<div class="tools54"><button type="button" data-key="jump54" id="jump54">查看记录</button>'+btn('刷新','refresh54')+btn('新提问','new54')+'</div>')+
-       (pm55?'<section id="launch81"><div><b>操作引导</b><small>在基地甘特边做边学，支持先存待分派。下达前由你确认。</small></div><button type="button" data-key="guide81" class="primary">新建并分配任务</button></section>':'')+
+       '<section class="presets82" id="presets82" aria-label="操作引导">正在读取可用引导…</section>'+
        '<div id="support54"><aside class="panel past54"><div class="row"><h2 tabindex="-1" id="past54">我的对话</h2><small id="count54"></small></div><div id="history54"></div></aside>'+
        '<section class="panel chat54"><div id="changed54" role="status" hidden>对话有更新，请刷新后核对。</div><div id="main54"></div><div role="status" id="status54"></div></section></div>')
      draw();void tick()
@@ -3052,7 +3076,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    if(!ticket){batch49=null;selection.clear();step=0;chosen='';kind='';originPage='list';goingBack=false;sort26='start';pickDay26='';pickJob26=''}
    updateRail(name,changed&&name!=='detail'&&(!fromPane||name!==originPage))
    document.body.dataset.view=name
-   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.44.0'
+   document.title=(name==='login'?'登录':name==='detail'?'任务详情':routeName(name))+' · VFX 个人工作台 v10.45.0'
    document.getElementById('brand').disabled=!ticket
    const form=$('report')
    if(form){
@@ -3193,7 +3217,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    show('login','<div class="hero"><div><h1>个人排期与填报</h1><p>在甘特图上查看任务、填报进度和工时。<br>需要调期时，随填报一起提交申请。</p>'+artwork+'</div><form class="panel" id="'+(activate?'activate':'login')+'"><h2>'+(activate?'激活账号':'账号登录')+'</h2><small>'+(activate?'仅使用负责人单独发给你的邀请。请勿使用公司账号密码。':'用中文名登录，重名请带四位编号。原账号照常使用。')+'</small>'+fields+'<button class="primary" type="submit">'+(activate?'设置密码并激活':'登录')+'</button><div class="row sp">'+(activate?btn('返回登录','signin','','bare'):btn('申请注册','register55','','bare'))+'<small>'+(activate?'一人一号':'忘记密码请联系负责人')+'</small></div></form></div>')
  }
  function reset(){
-   collab79.close();clearTimeout(timer79);load79=0
+   leave82();tourPersonal82.stop();collab79.close();clearTimeout(timer79);load79=0
    pm55=false;maker55='';retries55.clear()
    epoch++;ticket='';items=[];completed74=[];refresh74++;user='';expires=0;invite='';signin()
  }
@@ -3428,6 +3452,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
      form.removeAttribute('aria-busy');fields.forEach(f=>f.disabled=false)
    }
    dirty=false
+   if(tourPersonal82.active==='report')tourPersonal82.stop()
    const sentEpoch45=epoch
    if(panel45&&panel45.animate){
      await new Promise(resolve=>{if(!close45(resolve))resolve()})
@@ -3450,7 +3475,7 @@ window.calendarWork66=(()=>{const off=new Set(["2026-1-1","2026-1-2","2026-1-3",
    if(marker)drawVisual25(marker)
  }
 // The same server-authorized panel is used in the personal document and the manager's shadow root.
-function createCollab79({root,api,video,refresh,locate}){
+function createCollab79({root,api,video,refresh,locate,onReceipt}){
   const doc=root.ownerDocument||root, win=doc.defaultView
   const clean=x=>String(x??'').trim()
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
@@ -3570,7 +3595,7 @@ function createCollab79({root,api,video,refresh,locate}){
     catch(e){if(live(token))showError(e)}
     finally{if(live(token))busy(false)}
   }
-  async function load(token,next=tab,where){
+  async function load(token,next=tab,where,guided=false){
     finishPlay()
     const data=validHome(await api({op:'home'}))
     if(!live(token))return
@@ -3581,7 +3606,7 @@ function createCollab79({root,api,video,refresh,locate}){
       summary=validateMonth(result)
     }else summary=null
     tab=next;changeDisplay()
-    if(next==='small')await readSmall(token)
+    if(next==='small'&&!guided)await readSmall(token)
     if(!live(token))return
     if(where){
       const target=q(where)
@@ -3589,7 +3614,7 @@ function createCollab79({root,api,video,refresh,locate}){
       else toast('这条记录已变化，请看最新列表。')
     }
   }
-  async function open(next='inbox',task=null){
+  async function open(next='inbox',task=null,guided=false){
     if(panel){if(running||!discard())return;close()}
     tab=Object.hasOwn(tabs,next)?next:'inbox';job=task?.job?task:null
     month=today().slice(0,7)
@@ -3609,13 +3634,13 @@ function createCollab79({root,api,video,refresh,locate}){
     panel=modal;(root.body||root).appendChild(modal)
     modal.showModal()
     doc.addEventListener('visibilitychange',hideVideo)
-    await run(token=>load(token))
+    await run(token=>load(token,tab,null,guided))
     if(panel===modal&&!home)el('collabBody79').innerHTML=empty('请刷新重试。')
   }
   async function send(token,cmd,label){
     const response=await api({...cmd,nonce:nonce(cmd)})
     if(!live(token))return
-    home=validHome(response);nonces.delete(JSON.stringify(cmd));changeDisplay();toast(label);ping()
+    home=validHome(response);nonces.delete(JSON.stringify(cmd));changeDisplay();toast(label);ping();if(cmd.op==='smallAdd')onReceipt?.()
   }
   function inbox(){
     const sections=[]
@@ -3791,7 +3816,7 @@ function createCollab79({root,api,video,refresh,locate}){
       const reply=await video.upload(job,file,update)
       if(!live(token))return
       if(!reply?.ok)throw Error('未取得上传回执，请刷新后核对版本。')
-      field.value='';q('[data-act79=upload]').disabled=true;dirty=false;ping()
+      onReceipt?.();field.value='';q('[data-act79=upload]').disabled=true;dirty=false;ping()
       await load(token,'video')
       if(live(token))toast('视频 V'+count(reply.version)+' 已上传，等待审阅。')
     }finally{meter.hidden=true}
@@ -3849,7 +3874,7 @@ function createCollab79({root,api,video,refresh,locate}){
     const reply=await video.review(x,approve,reason)
     if(!live(token))return
     if(!reply?.ok)throw Error('审阅回执不完整，请刷新后核对该版本。')
-    dirty=false;ping();await load(token,'video')
+    onReceipt?.();dirty=false;ping();await load(token,'video')
     if(live(token))toast(approve?'已通过此版视频，工时和进度仍需单独审批。':'已退回，制作成员可以提交新版本。')
   }
   function validateMonth(r){
@@ -3969,7 +3994,7 @@ function createCollab79({root,api,video,refresh,locate}){
       else if(['month','prevMonth','nextMonth'].includes(op))return readMonth(token,op==='month'?0:op==='prevMonth'?-1:1)
     })
   }
-  return {open,close}
+  return {open,close,canReviewTour:()=>home?.isLead===true&&(home.members.length>0||home.videos.some(v=>v.canReview&&!v.mine))}
 }
 
 // The business API grants a short-lived, single-use ticket. Never put it in a URL.
@@ -4051,7 +4076,7 @@ function createVideo79(api,endpoint){
      }catch{}
    },450)
  }
- const collab79=createCollab79({root:document,api:api79,video:createVideo79(api79,access55),refresh:refresh79,locate:async(job,key)=>{
+ const collab79=createCollab79({onReceipt:()=>{tourPersonal82.stop();if(active82())void recommend82()},root:document,api:api79,video:createVideo79(api79,access55),refresh:refresh79,locate:async(job,key)=>{
     if(!ticket||!allowReturn())return
     if(pm55&&key){
       await schedule66.open()
@@ -4066,7 +4091,325 @@ function createVideo79(api,endpoint){
  const open79=(name,id)=>{if(!ticket)return;return collab79.open(name,id?find(id):undefined)}
  const actions79={hub79:()=>open79('inbox'),small79:()=>open79('small'),video79:id=>open79('video',id),month79:()=>open79('month')}
 
- const actions={...actions79,...memberActions55,register55:newAccount55,back55:id=>signin(false,id),...support54.actions,...batchActions49,list:()=>exitTo('list'),updates:()=>exitTo('updates'),back:()=>exitTo(originPage),all:()=>{kind='';list()},reload:()=>load(),detail:openTask,signin:()=>signin(),logout:()=>{if(!allowReturn())return;const token=ticket;reset();if(token)remote({op:'logout',ticket:token}).catch(()=>{})}}
+// Only use current, role-scoped read models. Buttons open existing views. No write or form APIs.
+function choices82(role,{team,plan,jobs,home,pending,needs}={}){
+ const pm=role==='pm',owner=role==='owner',member=role==='member'
+ const entries=[],list=Array.isArray(jobs)?jobs:[],videos=home?.role===role&&Array.isArray(home.videos)?home.videos:[]
+ const add=(id,title,score,why,extra=[])=>entries.push({id,title,score,why,extra})
+ const videoReturn=videos.find(x=>x.mine&&x.canUpload&&list.some(j=>j.job===x.job))
+ const review=videos.some(x=>x.canReview&&!x.mine&&x.state==='pending')
+ const returned=list.find(t=>t.last?.state==='rejected'),due=list.find(t=>needs?.(t))
+ if(pm){
+   const empty=team?.active?.length===0,apply=team?.applications?.length>0,invites=team?.seats?.length>0
+   const drafts=plan?.drafts77?.some(t=>!t.blocked),any=plan?.drafts77?.length>0
+   const movable=plan?.tasks?.length>0,voidable=plan?.tasks?.some(t=>t.void78)
+   add('members',team?.team64===false?'确认成员申请':'添加成员与认领旧档',empty||apply?100:23,
+     apply?'有成员申请待确认':empty?(invites?'等待成员注册，核对申请码':'还没有成员，先添加制作人'):'为新人开通或接续旧排期',
+     team?.team64===false?[]:[['claim','认领旧档']])
+   add('create','新建并分配任务',drafts?98:empty?54:56,drafts?'有待分派任务，可继续分派':any?'待分派中有关联需核对':empty?'可先保存待分派，成员加入后再分配':'安排制作人和起止日期',any?[['waiting','继续待分派']]:[])
+   add('move','调整制作排期',movable?40:12,movable?'已有排期，可核对调期影响':'在基地甘特查看调整条件')
+   add('batch','批量修改与作废任务',drafts?50:21,voidable?'有已派任务符合当前作废条件':'批改待分派，核对已派任务状态',[['void','作废已派任务']])
+ }
+ if(pm||member){
+   add('report',pm?'代理填报工时与进度':'填报工时与进度',returned?93:due?81:list.some(t=>t.last?.state!=='pending')?49:16,
+      returned?'有填报被退回，请核对意见':due?'有已开始的任务尚未填报':pm?'在代理工作区核对制作人':'从我的任务查看进度和累计工时')
+ }
+ if(member){
+   add('small','提报临时小任务',jobs?.length===0?45:24,'仅用于没有排期的工作')
+   add('upload','提交视频与修改重交',videoReturn?97:list.length?38:10,videoReturn?'有视频已退回，请先看审阅反馈':'从自己的任务详情提交版本')
+ }
+ if(pm||owner||member&&home?.role==='member'&&home.isLead===true&&(home.members?.length>0||review)){
+   add('review','审阅成员视频',review?91:20,review?'有你可以审阅的待审视频':'在授权范围内查看交付版本')
+ }
+ if(pm||owner)add('month','查看成员月报',owner?30:27,'按月份查看任务和工时明细')
+ if(owner||role==='paired')add('approve','审批工时与交付',pending?97:45,pending?'在线审核有待处理的提交':'核对进度、工时和最终交付',[['delivery','交付验收']])
+ return {entries:entries.sort((a,b)=>b.score-a.score),report:returned?.job||due?.job,upload:videoReturn?.job}
+}
+function cards82(box,result,role,partial=false){
+ const open=!!box.querySelector('details[open]'),label=({pm:'公司 PM',owner:'负责人',paired:'在线审核',member:'制作成员',lead:'制作成员 · 组长'})[role]
+ const action=(key,name)=>'<button type="button" data-key="'+(key==='create'?'guide81':'start82')+'" data-ref="'+key+'" data-tour82="'+key+'">'+name+'</button>'
+ const card=({id,title,why,extra})=>'<div class="item82" data-flow82="'+id+'"><div><b>'+title+'</b><small>'+why+'</small></div><div class="cta82">'+extra.map(([k,l])=>action(k,l)).join('')+(id==='create'?'<span id="launch81">':'')+action(id,({members:extra.length?'添加成员':'查看申请',create:'新建并分配任务',batch:'批量修改',approve:'审核填报'})[id]||'开始引导')+(id==='create'?'</span>':'')+'</div></div>'
+ const more=result.entries.slice(2)
+ const body='<div class="header82"><b>操作引导</b><span>'+label+' · 为你推荐</span><button type="button" data-key="refresh82">刷新推荐</button></div>'+
+   (partial?'<small role="status">部分信息暂不可用，先按已知权限展示。请刷新核对。</small>':'')+
+   '<div class="grid82">'+result.entries.slice(0,2).map(card).join('')+'</div>'+
+   (more.length?'<details><summary>全部可用引导 · '+result.entries.length+'</summary><div class="grid82">'+more.map(card).join('')+'</div></details>':'')
+ if(box.dataset.signature===body)return
+ box.dataset.signature=body
+ box.innerHTML=body
+ if(open&&more.length)box.querySelector('details').open=true
+}
+function tourEngine82(resolve){
+ let key='',pos=0,paused=false,stage='',mark=null,observer=null,frame=0,ref='',context=null,held=null,lastStep=''
+ const panel=document.createElement('section')
+ panel.className='walk82'
+ panel.setAttribute('aria-label','操作引导')
+ function clear(){if(mark)mark.classList.remove('mark82');mark=null}
+ function stop(){
+   if(frame)cancelAnimationFrame(frame)
+   frame=0;observer?.disconnect();observer=null
+   if(context){window.removeEventListener('resize',resized);context.removeEventListener('change',schedule,true);context.removeEventListener('click',pick,true)}
+   context=null;key=stage=lastStep=ref='';held=null;paused=false;pos=0
+   clear();panel.remove()
+ }
+ function schedule(){if(key&&!frame)frame=requestAnimationFrame(()=>{frame=0;sync()})}
+ let width=0
+ function resized(){
+   if(width===innerWidth)return
+   width=innerWidth
+   if(key&&!paused)sync(true)
+ }
+ function pick(e){
+   if(paused||panel.contains(e.target))return
+   const card=e.target.closest?.('.acct67,[data-video79],.approvalRow18')
+   if(card&&card.contains(mark)){held=card;return}
+   if(card&&card!==held){held=card;pos=0;lastStep='';schedule()}
+ }
+ function begin(id,base,preferred='',extra=[]){
+   stop()
+   key=id;ref=preferred;context=base
+   if(typeof MutationObserver!=='undefined'){
+    observer=new MutationObserver(records=>{
+      if(records.some(r=>!panel.contains(r.target)))schedule()
+    })
+    observer.observe(base===document?document.body:base,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open','aria-busy','aria-pressed']})
+    for(const node of extra)if(node)observer.observe(node,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','data-page']})
+   }
+   width=innerWidth;window.addEventListener('resize',resized)
+   base.addEventListener('change',schedule,true);base.addEventListener('click',pick,true)
+   sync(true)
+ }
+ function sync(locate=false){
+   if(!key)return
+   const model=resolve(key,ref,held)
+   if(!model)return stop()
+   if(model.wait){clear();panel.remove();return}
+   const {host,title,steps,phase}=model
+   if(!host?.isConnected||!steps?.length)return stop()
+   const changed=stage!==phase
+   if(changed){pos=0;stage=phase;lastStep=''}
+   if(lastStep&&steps.some(t=>t[0]===lastStep))pos=steps.findIndex(t=>t[0]===lastStep)
+   pos=Math.min(pos,steps.length-1)
+   const [name,note,target]=steps[pos]
+   lastStep=name
+   const step=target?.isConnected&&!target.closest('[hidden]')?target:null
+   if(!panel.isConnected||panel.parentNode!==host){
+     if(host.id==='collab79')host.querySelector('#collabBody79').before(panel)
+     else host.prepend(panel)
+     locate=true
+   }
+   if(paused||mark!==step){clear();if(!paused&&step){mark=step;mark.classList.add('mark82')}}
+   panel.dataset.tour=key;panel.dataset.phase=phase;panel.dataset.paused=String(paused)
+   const btn=(op,text)=>'<button type="button" data-nav82="'+op+'">'+text+'</button>'
+   const html='<div class="copy82" aria-live="polite"><b>'+title+' · '+(paused?'已暂停':(pos+1)+' / '+steps.length+'　'+name)+'</b>'+
+     (paused?'':'<span>'+note+'</span>')+'</div><div class="tools82">'+
+     (paused?btn('resume','继续'):(pos?btn('prev','上一步'):'')+(mark?btn('locate','定位'):'')+(pos+1<steps.length?btn('next','下一步'):'')+btn('pause','暂停'))+btn('exit','退出')+'</div>'
+   if(panel.innerHTML!==html)panel.innerHTML=html
+   if((locate||changed)&&!paused){
+     const target=mark||panel
+     target.scrollIntoView?.({block:'center',inline:'nearest',behavior:'instant'})
+     if(mark&&panel.getBoundingClientRect().top>=innerHeight)panel.scrollIntoView?.({block:'nearest'})
+     if(mark&&panel.getBoundingClientRect().bottom>mark.getBoundingClientRect().top&&
+        panel.getBoundingClientRect().top<mark.getBoundingClientRect().bottom&&mark.offsetHeight<innerHeight/2)
+       mark.scrollIntoView?.({block:'end',inline:'nearest',behavior:'instant'})
+   }
+ }
+ panel.addEventListener('click',e=>{
+   const b=e.target.closest('[data-nav82]')
+   if(!b)return
+   e.preventDefault();e.stopPropagation()
+   if(b.dataset.nav82!=='exit'&&panel.closest('[aria-busy=true]'))return
+   const cmd=b.dataset.nav82
+   if(cmd==='exit')return stop()
+   if(cmd==='pause'||cmd==='resume')paused=cmd==='pause'
+   if(cmd==='prev'||cmd==='next'){pos=Math.max(0,pos+(cmd==='prev'?-1:1));lastStep=''}
+   sync(cmd!=='pause')
+   if(!b.isConnected)(panel.querySelector('[data-nav82="'+cmd+'"]')||panel.querySelector('button'))?.focus({preventScroll:true})
+ })
+ return {begin,stop,sync,get active(){return key}}
+}
+function modalTour82(modal,key,chosen){
+ if(modal.getAttribute('aria-busy')==='true'&&!modal.querySelector('[aria-pressed=true]'))return {wait:true}
+ const q=s=>modal.querySelector(s),chosenTab=q('[data-tab79][aria-pressed=true]')?.dataset.tab79
+ const flow={upload:'提交视频与修改重交',month:'查看成员月报',review:'审阅成员视频',small:'提报临时小任务'}
+ const title=flow[key],tab=key==='month'?'month':key==='small'?'small':'video'
+ if(!title||chosenTab&&tab!==chosenTab)return null
+ const page=(phase,...steps)=>({host:modal,title,phase,steps:steps.filter(Boolean)})
+ if(!chosenTab)return page('retry',['暂时无法读取','刷新协作中心，核对网络和账号权限。',q('[data-act79=reload]')])
+ if(key==='month'){
+   if(!q('#month79'))return null
+   const person=q('[data-person79]:not([hidden]) summary')
+   return page(tab,['选择月份','按自然月统计，可切换上月、下月或指定月份。',q('#month79')],
+     ['查询月报','更改月份后点查询，核对汇总中的已批和待审工时。',q('[data-act79=month]')],
+     ['筛选成员','输入姓名、登录名或公司，清空搜索可查看授权范围内全部成员。',q('#monthSearch79')],
+     person?['查看明细','展开成员，逐项核对任务、工时、进度和交付记录。',person]:
+      ['没有匹配的成员','清空筛选或换个月份，仍为空请核对成员范围。',q('#monthSearch79')])
+ }
+ if(key==='small'){
+   const f=q('#smallForm79')
+   if(!f)return null
+   const field=n=>f.querySelector('[name='+n+']')
+   return page(tab,['写明工作内容','仅提报没有排期的工作。已有任务请从任务详情填报。',field('title')],
+    ['核对日期','填写实际开始日和结束日，含结束当天。',field('start')],
+    ['填写工时与进度','填累计实际小时和制作进度百分比，可补充制作说明。',field('hours')],
+    ['核对后手动提交','提交后由 PM 检查冲突并确认排期，工时和进度仍需负责人审核。',q('[data-act79=smallAdd]')])
+ }
+ if(key==='upload'){
+   const file=q('#videoFile79'),history=q('[data-video79]')
+   if(!file)return page('history',['核对版本状态','待审或已通过时不可重复提交。要重交，请从对应任务详情进入。',history||q('[data-tab79=video]')])
+   return page('version',history&&['先看退回意见','核对任务和版本，按审阅反馈修改后再选文件。',history],
+     ['选择本人任务视频','手动选择 MP4 或 WebM 文件，核对页面标注的大小限制。',file],
+     ['手动提交版本','核对文件后点提交，等待上传与提交回执。未确认前先刷新记录核对。',q('[data-act79=upload]')])
+ }
+ const card=chosen?.isConnected&&chosen.querySelector('[data-act79=pass]')?chosen:q('[data-act79=pass]')?.closest('[data-video79]')
+ if(!card)return page('emptyReview',['暂无可审视频','请核对当前身份和管理范围。成员提交后可刷新查看。',q('[data-act79=reload]')])
+ return page('screen',['核对任务和版本','仅审阅授权范围内他人的待审版本。可点其他待审卡片切换。',card.querySelector('h3')],
+    ['播放视频','播放并对照制作要求、排期和上报进度检查效果。',card.querySelector('[data-act79=play]')],
+    ['填写反馈','退回重交时写清需要修改的位置、原因和要求。',card.querySelector('[name=feedback]')],
+    ['手动决定','选择退回重交或通过视频，再按提示确认。视频通过不代表工时批准或最终验收。',card.querySelector('[data-act79=pass]').parentElement])
+}
+
+// No recommendations before an explicit visit to the assistant. Do not adopt a
+// second snapshot into a live list or editor. Ignore stale, partial or foreign reads.
+let round82=0,choicesPersonal82=null,loading82=false
+const active82=()=>ticket&&page==='support54'&&$('presets82')
+function leave82(){
+ round82++;choicesPersonal82=null;loading82=false
+}
+async function recommend82(){
+ const box=active82()
+ if(!box||loading82)return
+ const auth=epoch,session=ticket,pm=pm55,turn=++round82,role=pm?'pm':'member'
+ loading82=true
+ const read=op=>remote({op,ticket:session}).catch(()=>null)
+ try{
+   const [home,work,plan,team]=await Promise.all([api79({op:'home'}).catch(()=>null),read('list'),pm&&read('schedule66'),pm&&read('members')])
+   if(auth!==epoch||turn!==round82||active82()!==box||ticket!==session||pm!==pm55)return
+   if(home&&home.role!==role||work&&(work.user!==user||(work.role||'member')!==role)){
+     reset();toast('账号或权限已变化，请重新登录。',true);return
+   }
+   const jobs=Array.isArray(work?.items)&&work.items.every(t=>t&&typeof t.job==='string')?work.items:null
+   const result=choices82(role,{team,plan,jobs,home,needs:t=>needs49(t)})
+   choicesPersonal82=result
+   cards82(box,result,home?.isLead&&role==='member'?'lead':role,!jobs||!Array.isArray(home?.videos)||pm&&(!Array.isArray(plan?.tasks)||!Array.isArray(team?.active)))
+ }catch{
+   if(auth===epoch&&turn===round82&&active82()===box){
+     choicesPersonal82=choices82(role)
+     cards82(box,choicesPersonal82,role,true)
+   }
+ }finally{if(round82===turn)loading82=false}
+}
+async function startPersonal82(key){
+ const info=choicesPersonal82,pm=pm55,auth=epoch
+ if(!active82()||!info?.entries.some(row=>row.id===key||row.extra.some(([id])=>id===key)))return
+ if(['small','month','review'].includes(key)){
+   await collab79.open(key==='review'?'video':key,null,true)
+   if(key==='review'&&!pm&&!collab79.canReviewTour())return
+ }else{
+   if(!allowReturn())return
+   if(key==='waiting'){
+      await schedule66.actions.guide81()
+      if(ticket&&auth===epoch&&page==='schedule66'&&$('jump66'))schedule66.actions.drafts77()
+      return
+   }
+   if(key==='report'||key==='upload'){
+     maker55=kind=pickDay26=pickJob26=chosen=''
+     await load('list')
+   }else if(pm&&['members','claim'].includes(key)){
+     await fetchMembers55()
+     if(key==='claim'&&$('claimEntry67'))await claims67.open()
+   }else if(pm&&['move','batch','void'].includes(key)){
+     await schedule66.open()
+     if(key==='batch'&&ticket&&auth===epoch&&page==='schedule66'&&$('jump66'))schedule66.batch82()
+   }else return
+ }
+ if(auth===epoch&&ticket&&pm===pm55)tourPersonal82.begin(key,document,info[key])
+}
+const tourPersonal82=tourEngine82((id,prefer,current)=>{
+ if(!ticket)return
+ const modal=$('collab79')
+ if(modal){
+   if(id==='review'&&!pm55&&!collab79.canReviewTour())return
+   return modalTour82(modal,id,current)
+ }
+ if(['small','review','month'].includes(id))return
+ const q=s=>v.querySelector(s),k=name=>q('[data-key="'+name+'"]')
+ const model=(title,phase,...steps)=>({host:v,title,phase,steps:steps.filter(Boolean)})
+ if(id==='report'||id==='upload'){
+   const vid=id==='upload',title=vid?'提交视频与修改重交':pm55?'代理填报工时与进度':'填报工时与进度'
+   if(vid&&pm55)return
+   if(page==='list'){
+     const available=items.filter(t=>vid||t.last?.state!=='pending')
+     const visible=[...v.querySelectorAll('.job[data-key=detail]')],target=job=>visible.find(b=>b.dataset.ref===job)
+     const jobs=new Set(available.map(t=>t.job)),link=jobs.has(prefer)&&target(prefer)||visible.find(b=>jobs.has(b.dataset.ref))
+     return model(title,'list',link?['打开任务',vid?'点本人任务名，退回重交请选择原任务。':pm55?'核对制作人和任务名，打开要代填的任务。':'点任务名称，有退回时先看审核意见。',link]:
+       ['暂无可选任务','核对任务筛选和待审状态，或联系 PM 确认排期后刷新。',k('reload')])
+   }
+   if(page!=='detail')return
+   if(vid)return model(title,'detail',['核对任务','核对任务标题和计划日期，避免上传到其他任务。',q('.plan')],
+     ['打开提交视频','点「提交视频」进入本任务版本记录。',k('video79')])
+   if(!q('#report'))return model(title,'readonly',['当前不可填报','待审期间不能重复提交。请返回核对任务或等待审核。',k('back')])
+   return model(title,'form',['确认进度','核对计划、已批值和审核意见，按实际完成比例填写 0 至 100。',q('#report [name=progress]')],
+    ['填写累计工时','填写这项任务截至目前的累计实际小时，避免只填本次增量。',q('#report [name=hours]')],
+    ['补充说明','说明进展或遇到的问题。需要改期时请展开下方申请并说明原因。',q('#report [name=note]')],
+    ['手动提交审核',pm55?'核对制作人和代填内容后提交，保留双方身份。':'核对工时和日期后提交。以页面回执和审核状态为准。',q('#report [type=submit]')])
+ }
+ if(!pm55)return
+ if(page==='members55'&&['members','claim'].includes(id)){
+   if(q('#affiliation67')){
+     const a=current?.isConnected&&!current.hidden?current:q('.acct67:not([hidden]):has(.claim73),.acct67:not([hidden]):has([data-key=bind72])')||q('.acct67:not([hidden]):has(.help72)')
+     const inCard=s=>a?.querySelector(s),match=inCard('select[id^=person73_],select[id^=person72_]')
+     const proof=inCard('.fallback72[open]'),help=inCard('.help72[open]')
+     return model('认领旧档','claim'+(a?.dataset.idx||'')+(help?'help':proof?'proof':''),
+      ['核对本人账号','按归属筛选，点对应成员卡片。核对完整登录名、公司与旧档，不能仅凭同名认领。',inCard('h2')||q('.filters73')],
+      ...(help?[['请求协助','提供可核对的信息再手动提交。已有待核实申请请勿重复提交。',inCard('.help72 [data-key=check67]')||help]]:
+       proof?[['核对两项排期','按原记录填写两项任务的完整名称和日期。',inCard('.item71 input')||proof],
+          ['核对后关联','先验证。资料匹配后由你确认本人及归属，再手动关联。',inCard('[data-key=bind71],[data-key=match71]')||proof]]:
+       match?[['选择档案','选择经本人核实的对应档案。匹配有误请联系负责人。',match],
+        inCard('[id^=agree73_]')&&['确认归属','本人、登录名和公司一致后，手动勾选确认。',inCard('[id^=agree73_]')],
+        ['手动关联','核实无误再点击确认。关联后可外发的历史和后续排期将同步。',inCard('[data-key=claim73],[data-key=bind72]')]]:
+       [['没有直接匹配',inCard('.help72')?'可用两项历史排期核实，资料不足请展开协助入口。':'请先确认成员已注册获批，再核对筛选和归属。',inCard('.fallback72 summary,.help72 summary')||q('.filters73')]]))
+   }
+   if(id==='claim')return model('认领旧档','entry',['核对成员','在成员管理打开基地归属。如无入口，请刷新核对权限。',q('#claimEntry67')||k('members55')])
+   return model('添加制作成员','members',q('#memberName64')&&['填写中文姓名','先查已有成员和未用申请码，避免重复添加。',q('#memberName64')],
+    k('add64')&&['确认添加','核对本人和公司，点添加成员并手动确认。',k('add64')],
+    ['私发个人申请码','生成后查看对应的个人申请码，仅私发给本人，请对方在个人端申请注册。',k('code55')||q('#seats55')],
+    ['等待并确认申请','收到申请后核对姓名和登录名，手动确认。已有旧档请再核对基地归属。',k('confirm55')||q('#applications55')||k('members55')])
+ }
+ if(page!=='schedule66'||!['batch','void','move'].includes(id))return
+ if(id==='batch'){
+   if(q('#mode78'))return model('批量修改待分派','edit',
+    ['选择日期规则','可保留原日期、统一平移或指定起止日，核对所有选中任务。',q('#mode78')],
+    !q('#offset78').hidden&&['填写平移量','按自然日平移，提前请填负数。',q('#shift78')],
+    !q('#dates78').hidden&&['统一日期','填写新的起止日期。',q('#start78')],
+    ['核对大需求','保持关联或选择新的归属，注意不要误解除关联。',q('#parent78')],
+    ['预览修改','先点预览，逐项核对修改前后内容和冲突。',k('preview78')],
+    k('commit78')&&['手动确认','确认预览无误再提交。待分派任务仍需另行分派。',k('commit78')])
+   if(q('.manage78')||q('#editor66'))return
+   if(!q('#drafts77'))return model('批量修改待分派','drafts',['打开待分派','已有待分派任务可在这里批量修改。',k('drafts77')||k('refresh66')])
+   const pick=q('[data-pick77]:not(:disabled)')
+   return model('批量修改待分派','pick',pick?['勾选任务','选择需一并修改的待分派任务，受限项先单独核对关联。',pick]:['没有可改项','可先新建并保存待分派，或核对不可选项的原因。',k('newTask68')],
+     pick&&['打开批量修改','点击批量修改，检查已选范围。',k('bulk78')])
+ }
+ const remove=id==='void',title=remove?'作废已派任务':'调整制作排期'
+ if(q('#drafts77,.manage78,#create68,#title68'))return
+ if(!q('#editor66')){
+    const valid=schedule66.find82(remove),jump=q('#jump66')
+    return model(title,'choose',!valid?['暂无可操作任务',remove?'当前没有满足作废条件的任务。请刷新核对，不能强制作废。':'请刷新核对人员范围、锁定或审批状态。',k('refresh66')]:
+      ['选择任务',remove?'查找已派任务。仅符合条件的任务会显示作废按钮。':'用查找框选排期，或点甘特条打开调整面板。',q('.bar66[data-ref="'+valid+'"]')||jump])
+ }
+ if(remove)return model(title,'void',k('void78')?['核对影响','确认制作人和任务。作废会移除分派和负荷，保留记录。',q('#editor66 h2')]:
+   ['不可作废','查看当前限制，关闭面板后重新选择。',q('.void78')],
+   k('void78')&&['手动确认作废','仅在确定取消任务时点作废并再次确认，以操作回执为准。',k('void78')])
+ if(!q('#start66'))return model(title,'locked',['不可调整','查看限制原因，关闭面板后重新选择。',q('#effect66')])
+ return model(title,'dates',['核对制作人','确认原排期和制作人，换人时核对接收账号。',q('#target66')],
+   ['设置起止日','按实际安排调整开始日、结束日，结束日计入排期。',q('#start66')],
+   ['查看调整影响','核对负荷和生效方式。锁定或超节点等情况按页面提示走审批。',q('#effect66')],
+   ['填写理由','按页面要求说明原因，避免填写敏感信息。',q('#reason66')],
+   ['手动确认','核对后再确认调整。提交审批不表示排期已生效。',k('save66')])
+})
+
+ const actions={start82:startPersonal82,refresh82:recommend82,...actions79,...memberActions55,register55:newAccount55,back55:id=>signin(false,id),...support54.actions,...batchActions49,list:()=>exitTo('list'),updates:()=>exitTo('updates'),back:()=>exitTo(originPage),all:()=>{kind='';list()},reload:()=>load(),detail:openTask,signin:()=>signin(),logout:()=>{if(!allowReturn())return;const token=ticket;reset();if(token)remote({op:'logout',ticket:token}).catch(()=>{})}}
  async function run(button,fn){
    if(busy)return
    busy=true;toast()
